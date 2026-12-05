@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.php text eol=lf
+*.jpg binary
+*.docx binary

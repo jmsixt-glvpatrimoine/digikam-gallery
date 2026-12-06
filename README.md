@@ -1,70 +1,86 @@
-# Galerie digiKam
+# digiKam Gallery
 
-Application web en **PHP** pour consulter, depuis un navigateur, les photos gérées par [digiKam](https://www.digikam.org/). Elle lit directement la base SQLite de digiKam (`digikam4.db`) et les fichiers images du serveur, **en lecture seule** : rien n'est jamais modifié.
+🇫🇷 [Lire en français](README.fr.md)
 
-Version actuelle : **1.9.3** — voir le [journal des modifications](CHANGELOG.md).
+A **PHP** web application to browse, from a web browser, the photos managed by [digiKam](https://www.digikam.org/). It reads the digiKam SQLite database (`digikam4.db`) and the image files on the server directly, **read-only**: nothing is ever modified.
 
-> Projet indépendant, non affilié au projet digiKam.
+Current version: **2.0.0** — see the [changelog](CHANGELOG.md).
 
-!\[Galerie](docs/images/galerie.jpg)
+> Independent project, not affiliated with the digiKam project.
 
-## Fonctions
+![Gallery](docs/images/en/galerie.jpg)
 
-* Galerie de miniatures (cache), pagination, tri, filtre par note
-* Albums (avec nom de collection) et arbre d'étiquettes repliable avec compteurs
-* Recherche par nom, étiquette et description ; étiquettes combinables
-* Visionneuse : flèches clavier, panneau EXIF, titre, description, étiquettes, GPS
-* Rotation, téléchargement de l'original, **diaporama** (durée réglable) et **plein écran**
-* Visages reconnus par digiKam (optionnel) et **groupes d'images** digiKam
-* Lecture des **TIFF** (conversion JPEG via Imagick/ImageMagick)
-* Réparation des accents abîmés (« ? », «  ») dans les descriptions, à partir des métadonnées de la photo
-* Page **Réglages** (menu ☰), aide utilisateur, fenêtre « À propos » avec la version
-* Page de diagnostic avec choix des dossiers racine (déménagement, hébergement Linux)
-* Mot de passe optionnel
+## Features
 
-!\[Visionneuse](docs/images/visionneuse.jpg)
+- Thumbnail gallery (cached), paging, sorting, rating filter
+- Albums (with collection name) and collapsible tag tree with counters
+- Search by name, tag and description; combinable tags
+- Viewer: keyboard arrows, EXIF panel, title, description, tags, GPS
+- Rotation, original download, **slideshow** (adjustable duration) and **full screen**
+- Faces recognised by digiKam (optional) and digiKam **image groups**
+- **TIFF** support (JPEG conversion via Imagick/ImageMagick)
+- Repair of damaged accents (“?”, “�”) in descriptions, from the photo's metadata
+- **Settings** page (☰ menu), user help, “About” window with the version
+- **Multilingual** interface and documentation (French, English), with a **web translation editor** (Settings › Translations) and command-line tools to add a language
+- Diagnostics page with root-folder selection (migration, Linux hosting)
+- Optional password
 
-## Prérequis
+![Viewer](docs/images/en/visionneuse.jpg)
 
-* PHP 7.4 ou supérieur (testé avec 8.x), extensions `pdo\_sqlite` et `gd` ; `exif` recommandée
-* Pour les TIFF : extension `imagick` **ou** ImageMagick / libvips en ligne de commande
-* Accès en lecture à `digikam4.db` **et** aux dossiers de photos depuis le serveur
+## Requirements
 
-## Installation rapide
+- PHP 7.4 or later (tested with 8.x), extensions `pdo_sqlite` and `gd`; `exif` recommended
+- For TIFF: the `imagick` extension **or** command-line ImageMagick / libvips
+- Read access to `digikam4.db` **and** to the photo folders from the server
+
+## Quick start
 
 ```bash
-git clone https://github.com/jmsixt-glvpatrimoine/digikam-gallery.git
-cd galerie-digikam
-# 1. Éditez config.php : db\_path (chemin de digikam4.db, idéalement une copie)
-# 2. Essai local :
+git clone https://github.com/<user>/digikam-gallery.git
+cd digikam-gallery
+# 1. Edit config.php: db_path (path of digikam4.db, ideally a copy)
+# 2. Local trial:
 php -S localhost:8080
 ```
 
-1. Ouvrez `http://localhost:8080/diagnostic.php` : tous les voyants doivent être verts. Si les photos ne sont pas trouvées, choisissez le dossier de chaque collection dans « Choisir les dossiers racine ».
-2. Ouvrez `http://localhost:8080/`.
-3. Les paramètres se modifient ensuite dans le menu ☰ > Réglages.
-4. Sur un serveur : supprimez `diagnostic.php` une fois la mise en place terminée, définissez un mot de passe et utilisez HTTPS.
+1. Open `http://localhost:8080/diagnostic.php`: all indicators should be green. If the photos are not found, choose the folder of each collection in “Choose root folders”.
+2. Open `http://localhost:8080/`.
+3. Settings can then be changed in the ☰ menu > Settings.
+4. On a server: delete `diagnostic.php` once set up, define a password and use HTTPS.
 
-Debian/Ubuntu : `sudo apt install php-sqlite3 php-gd php-mbstring php-xml php-imagick`
+Debian/Ubuntu: `sudo apt install php-sqlite3 php-gd php-mbstring php-xml php-imagick`
+
+## Languages
+
+The interface follows the browser language (or the default set in Settings); visitors can switch from the ☰ menu. Translations live in `lang/` (`fr.php` is the reference, `en.php` English). Add a language, edit texts, import/export CSV and check consistency from **☰ › Settings › Translations** (`traductions.php`), or from the command line:
+
+```bash
+php tools/i18n.php list                 # languages and coverage
+php tools/i18n.php new de "Deutsch"     # add a language
+php tools/i18n.php check                # find missing keys / placeholders
+```
+
+See [lang/README.md](lang/README.md) for the translator guide.
 
 ## Documentation
 
-Documentation complète (installation Windows/Linux, configuration, utilisation, dépannage) :
-[HTML](docs/documentation-galerie-digikam.html) · [Word](docs/documentation-galerie-digikam.docx)
-(les captures utilisent une photothèque d'exemple fictive).
+Full documentation (Windows/Linux installation, configuration, usage, troubleshooting):
+English — [HTML](docs/documentation-digikam-gallery-en.html) · [Word](docs/documentation-digikam-gallery-en.docx);
+Français — [HTML](docs/documentation-galerie-digikam.html) · [Word](docs/documentation-galerie-digikam.docx)
+(screenshots use a fictitious sample library).
 
-## Sécurité
+## Security
 
-* Base ouverte en lecture seule (`PRAGMA query\_only`), chemins d'images vérifiés (le fichier doit être dans la collection).
-* `cache/` reçoit un `.htaccess` (Apache). **Nginx** l'ignore : ajoutez une règle de refus ou placez `cache\_dir` hors de la racine web.
-* Le mot de passe est stocké en clair dans `config.php` / `settings.local.php` : utilisez HTTPS.
-* Ne versionnez jamais votre base ni vos photos (`.gitignore` fourni).
+- Database opened read-only (`PRAGMA query_only`), image paths checked (the file must be inside the collection).
+- `cache/` gets an `.htaccess` (Apache). **Nginx** ignores it: add a deny rule or put `cache_dir` outside the web root.
+- The password is stored in clear text in `config.php` / `settings.local.php`: use HTTPS.
+- `tools/i18n.php` only runs from the command line.
+- Never commit your database or your photos (`.gitignore` provided).
 
-## Limites
+## Limitations
 
-SQLite uniquement ; RAW, HEIC et vidéos affichent une vignette grise ; consultation seule ; pas de plein écran sur iPhone (Safari).
+SQLite only; RAW, HEIC and videos show a grey placeholder; browse-only; no full screen on iPhone (Safari).
 
-## Licence
+## License
 
-[MIT](LICENSE)
-
+[MIT](LICENSE) — remember to replace `<VOTRE NOM>` in the LICENSE file.

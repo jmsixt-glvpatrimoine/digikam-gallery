@@ -179,12 +179,13 @@ function tag_toggle_url(array $sel, int $id): string {
 
 function url(array $override = []): string {
     $p = array_merge($_GET, $override);
+    unset($p['lang']);
     $p = array_filter($p, fn($v) => $v !== '' && $v !== null && $v !== 0);
     return '?' . http_build_query($p);
 }
 ?>
 <!doctype html>
-<html lang="fr">
+<html lang="<?= h(current_lang()) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -208,6 +209,8 @@ function url(array $override = []): string {
   .menu[hidden] { display:none; }
   .menu a, .menu button { display:block; width:100%; text-align:left; background:none; border:0; color:inherit; font:inherit; padding:8px 10px; border-radius:6px; cursor:pointer; text-decoration:none; }
   .menu a:hover, .menu button:hover { background:rgba(127,127,127,.2); }
+  .menu .langs { border-top:1px solid var(--line); margin-top:4px; padding:8px 10px 4px; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; }
+  .menu .langs a { width:auto; padding:2px 4px; color:var(--muted); } .menu .langs a.on { color:var(--accent); font-weight:600; }
   dialog#about { border:1px solid var(--border,#2c313a); border-radius:12px; background:var(--panel,#1d2026); color:inherit; max-width:420px; width:90vw; padding:20px; }
   dialog#about::backdrop { background:rgba(0,0,0,.6); }
   dialog#about h2 { margin:0; font-size:1.2rem; } dialog#about .ver { margin:2px 0 12px; color:var(--muted,#8b93a1); }
@@ -293,44 +296,51 @@ function url(array $override = []): string {
   <div class="ttl">
     <h1><?= h(cfg('title')) ?></h1>
     <div class="menuwrap">
-      <button type="button" id="menubtn" class="menubtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu" title="Menu">
+      <button type="button" id="menubtn" class="menubtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu" title="<?= h(t('menu.title')) ?>">
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
       </button>
       <div id="menu" class="menu" role="menu" hidden>
-        <?php if (settings_accessible()): ?><a role="menuitem" href="settings.php">⚙ Réglages</a><?php endif; ?>
-        <a role="menuitem" href="aide.php">? Aide</a>
-        <button type="button" role="menuitem" id="aboutbtn">ⓘ À propos <small class="vtag">v<?= h(app_version()) ?></small></button>
+        <?php if (settings_accessible()): ?><a role="menuitem" href="settings.php">⚙ <?= h(t('menu.settings')) ?></a><?php endif; ?>
+        <a role="menuitem" href="aide.php">? <?= h(t('menu.help')) ?></a>
+        <button type="button" role="menuitem" id="aboutbtn">ⓘ <?= h(t('menu.about')) ?> <small class="vtag">v<?= h(app_version()) ?></small></button>
+        <?php $langs = available_langs(); if (count($langs) > 1): ?>
+        <div class="langs" role="group" aria-label="<?= h(t('menu.language')) ?>">🌐
+          <?php foreach ($langs as $code => $name): ?>
+            <a role="menuitem" href="<?= h(lang_url($code)) ?>" hreflang="<?= h($code) ?>" lang="<?= h($code) ?>" class="<?= $code === current_lang() ? 'on' : '' ?>"><?= h($name) ?></a>
+          <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
       </div>
     </div>
   </div>
   <dialog id="about">
     <h2><?= h(app_info()['name']) ?></h2>
-    <p class="ver">Version <?= h(app_version()) ?></p>
+    <p class="ver"><?= h(t('about.version', app_version())) ?></p>
     <table><?php foreach (app_about() as $k => $v): ?><tr><th><?= h($k) ?></th><td><?= h($v) ?></td></tr><?php endforeach; ?></table>
-    <details class="hist"><summary>Historique des versions</summary>
-      <ul><?php foreach (app_info()['history'] as $ver => $e): ?><li><b><?= h((string)$ver) ?></b><?= $e[0] !== '' ? ' <small>(' . h($e[0]) . ')</small>' : '' ?> — <?= h($e[1]) ?></li><?php endforeach; ?></ul>
+    <details class="hist"><summary><?= h(t('about.history')) ?></summary>
+      <ul><?php foreach (app_info()['history'] as $ver => $date): ?><li><b><?= h((string)$ver) ?></b><?= $date !== '' ? ' <small>(' . h($date) . ')</small>' : '' ?> — <?= h(t('hist.' . $ver)) ?></li><?php endforeach; ?></ul>
     </details>
-    <p class="hint">Consultation en lecture seule de la base de données digiKam.</p>
-    <form method="dialog"><button>Fermer</button></form>
+    <p class="hint"><?= h(t('about.readonly')) ?></p>
+    <form method="dialog"><button><?= h(t('about.close')) ?></button></form>
   </dialog>
-  <a class="item <?= $album === null && !$tagsSel ? 'on' : '' ?>" href="?">Toutes les images <span class="n"></span></a>
-  <h2><button type="button" id="albumstoggle" class="sectoggle" aria-expanded="true" aria-controls="albumlist" title="Masquer / afficher les albums">▾ Albums</button></h2>
+  <a class="item <?= $album === null && !$tagsSel ? 'on' : '' ?>" href="?"><?= h(t('nav.all')) ?> <span class="n"></span></a>
+  <h2><button type="button" id="albumstoggle" class="sectoggle" aria-expanded="true" aria-controls="albumlist" title="<?= h(t('nav.albums_toggle')) ?>">▾ <?= h(t('nav.albums')) ?></button></h2>
   <div id="albumlist">
   <?php foreach ($albums as $a): ?>
     <?php $isRoot = trim($a['relativePath'], '/') === ''; ?>
     <a class="item <?= $album === (int)$a['id'] ? 'on' : '' ?>" href="<?= h(url(['album' => $a['id'], 'page' => 1])) ?>"
        title="<?= h(trim($a['rootLabel'] . ' ' . ($isRoot ? '' : '/ ' . ltrim($a['relativePath'], '/')))) ?>">
-      <?= h($isRoot ? ($a['rootLabel'] !== '' ? $a['rootLabel'] : '(racine)') : ltrim($a['relativePath'], '/')) ?>
+      <?= h($isRoot ? ($a['rootLabel'] !== '' ? $a['rootLabel'] : t('nav.root')) : ltrim($a['relativePath'], '/')) ?>
       <span class="n"><?= (int)$a['n'] ?></span>
     </a>
   <?php endforeach; ?>
   </div>
   <?php if ($tags): ?>
-    <h2>Étiquettes</h2>
-    <input type="search" id="tagfilter" placeholder="Filtrer les étiquettes…" autocomplete="off">
+    <h2><?= h(t('nav.tags')) ?></h2>
+    <input type="search" id="tagfilter" placeholder="<?= h(t('nav.tag_filter')) ?>" autocomplete="off">
     <div class="tagtools">
-      <button type="button" id="tagsExpand">Tout déplier</button>
-      <button type="button" id="tagsCollapse">Tout replier</button>
+      <button type="button" id="tagsExpand"><?= h(t('nav.expand')) ?></button>
+      <button type="button" id="tagsCollapse"><?= h(t('nav.collapse')) ?></button>
     </div>
     <div id="taglist">
     <?php foreach ($tags as $t):
@@ -339,7 +349,7 @@ function url(array $override = []): string {
            data-id="<?= (int)$t['id'] ?>" data-pid="<?= (int)$t['pid'] ?>"
            data-path="<?= h(mb_strtolower($t['path'])) ?>" data-sel="<?= $isSel ? '1' : '0' ?>">
         <?php if (!empty($hasKids[$t['id']])): ?>
-          <button type="button" class="caret" aria-label="Déplier ou replier">▸</button>
+          <button type="button" class="caret" aria-label="<?= h(t('nav.caret')) ?>">▸</button>
         <?php else: ?><span class="spacer"></span><?php endif; ?>
         <a class="item tag <?= $isSel ? 'on' : '' ?>"
            href="<?= h(tag_toggle_url($tagsSel, (int)$t['id'])) ?>" title="<?= h($t['path']) ?>">
@@ -355,38 +365,38 @@ function url(array $override = []): string {
   <form class="bar" method="get">
     <?php if ($album !== null): ?><input type="hidden" name="album" value="<?= $album ?>"><?php endif; ?>
     <?php foreach ($tagsSel as $tid): ?><input type="hidden" name="tag[]" value="<?= $tid ?>"><?php endforeach; ?>
-    <input type="search" name="q" value="<?= h($q) ?>" placeholder="Nom, étiquette, description…" style="min-width:240px">
+    <input type="search" name="q" value="<?= h($q) ?>" placeholder="<?= h(t('bar.search_ph')) ?>" style="min-width:240px">
     <select name="rating">
-      <option value="0">Toutes notes</option>
+      <option value="0"><?= h(t('bar.rating_any')) ?></option>
       <?php for ($r = 1; $r <= 5; $r++): ?>
-        <option value="<?= $r ?>" <?= $rating === $r ? 'selected' : '' ?>><?= $r ?>★ et plus</option>
+        <option value="<?= $r ?>" <?= $rating === $r ? 'selected' : '' ?>><?= h(t('bar.rating_n', $r)) ?></option>
       <?php endfor; ?>
     </select>
     <select name="sort">
-      <option value="date_desc" <?= $sort === 'date_desc' ? 'selected' : '' ?>>Plus récentes</option>
-      <option value="date_asc"  <?= $sort === 'date_asc' ? 'selected' : '' ?>>Plus anciennes</option>
-      <option value="name_asc"  <?= $sort === 'name_asc' ? 'selected' : '' ?>>Nom A→Z</option>
-      <option value="rating"    <?= $sort === 'rating' ? 'selected' : '' ?>>Meilleure note</option>
+      <option value="date_desc" <?= $sort === 'date_desc' ? 'selected' : '' ?>><?= h(t('bar.sort_date_desc')) ?></option>
+      <option value="date_asc"  <?= $sort === 'date_asc' ? 'selected' : '' ?>><?= h(t('bar.sort_date_asc')) ?></option>
+      <option value="name_asc"  <?= $sort === 'name_asc' ? 'selected' : '' ?>><?= h(t('bar.sort_name')) ?></option>
+      <option value="rating"    <?= $sort === 'rating' ? 'selected' : '' ?>><?= h(t('bar.sort_rating')) ?></option>
     </select>
-    <button>Filtrer</button>
+    <button><?= h(t('bar.filter')) ?></button>
   </form>
 
   <?php if ($tagsSel): ?>
   <div class="chips">
     <?php foreach ($tagsSel as $tid): if (!isset($rawTags[$tid])) continue; ?>
-      <a class="chip" href="<?= h(tag_toggle_url($tagsSel, $tid)) ?>" title="Retirer ce filtre"><?= h($rawTags[$tid]['name']) ?> ×</a>
+      <a class="chip" href="<?= h(tag_toggle_url($tagsSel, $tid)) ?>" title="<?= h(t('chip.remove')) ?>"><?= h($rawTags[$tid]['name']) ?> ×</a>
     <?php endforeach; ?>
-    <?php if (count($tagsSel) > 1): ?><span class="count" style="margin:0">(toutes ces étiquettes à la fois)</span><?php endif; ?>
+    <?php if (count($tagsSel) > 1): ?><span class="count" style="margin:0"><?= h(t('chip.all_tags')) ?></span><?php endif; ?>
   </div>
   <?php endif; ?>
 
   <?php if ($groupView !== null): ?>
   <div class="chips">
-    <a class="chip" href="<?= h(url(['group' => null, 'page' => 1])) ?>" title="Quitter la vue du groupe">Groupe de « <?= h($groupLeaderName) ?> » ×</a>
+    <a class="chip" href="<?= h(url(['group' => null, 'page' => 1])) ?>" title="<?= h(t('chip.group_leave')) ?>"><?= h(t('chip.group', $groupLeaderName)) ?> ×</a>
   </div>
   <?php endif; ?>
 
-  <p class="count"><?= number_format($total, 0, ',', ' ') ?> image(s) — page <?= $page ?>/<?= $pages ?></p>
+  <p class="count"><?= h(t('count.line', fmt_num($total), $page, $pages)) ?></p>
 
   <div class="grid" id="grid">
     <?php foreach ($images as $im):
@@ -397,10 +407,10 @@ function url(array $override = []): string {
            data-title="<?= h($im['name']) ?>"
            data-meta="<?= h(trim($date . ' ' . ltrim($im['relativePath'], '/') . ($r ? ' · ' . str_repeat('★', $r) : ''))) ?>">
         <?php if ($groupView !== null && (int)$im['id'] === $groupView): ?>
-          <span class="gbadge main" title="Image principale du groupe">principale</span>
+          <span class="gbadge main" title="<?= h(t('group.main_title')) ?>"><?= h(t('group.main')) ?></span>
         <?php elseif ($gs > 1 && $groupView === null): ?>
           <a class="gbadge" href="<?= h(url(['group' => (int)$im['id'], 'page' => 1])) ?>"
-             title="Groupe de <?= $gs ?> images — voir le groupe">⧉ <?= $gs ?></a>
+             title="<?= h(t('group.badge_title', $gs)) ?>">⧉ <?= $gs ?></a>
         <?php endif; ?>
         <img loading="lazy" src="thumb.php?id=<?= (int)$im['id'] ?>" alt="<?= h($im['name']) ?>">
         <div class="cap"><?= h($im['name']) ?>
@@ -427,24 +437,26 @@ function url(array $override = []): string {
 
 <div id="lb" data-faces="<?= cfg('faces') === false ? '0' : '1' ?>" data-slide="<?= (int)max(1, min(60, (int)(cfg('slideshow_seconds') ?: 5))) ?>" data-slidefs="<?= cfg('slideshow_fullscreen') ? '1' : '0' ?>">
   <div id="facelayer"></div>
-  <button class="close" aria-label="Fermer">×</button>
-  <button class="rotl" aria-label="Pivoter à gauche (Maj+R)" title="Pivoter à gauche (Maj+R)">↶</button>
-  <button class="rotr" aria-label="Pivoter à droite (R)" title="Pivoter à droite (R)">↷</button>
-  <a class="dlbtn" href="#" download title="Télécharger l'image d'origine" aria-label="Télécharger l'image d'origine">⤓</a>
-  <button class="playbtn" aria-label="Lancer le diaporama (touche s)" title="Diaporama (s)">▶</button>
-  <button class="fsbtn" aria-label="Plein écran (touche p)" title="Plein écran (p)">⛶</button>
-  <button class="infobtn" aria-label="Informations (touche i)" title="Informations (i)">ⓘ</button>
+  <button class="close" aria-label="<?= h(t('lb.close')) ?>">×</button>
+  <button class="rotl" aria-label="<?= h(t('lb.rot_left')) ?>" title="<?= h(t('lb.rot_left')) ?>">↶</button>
+  <button class="rotr" aria-label="<?= h(t('lb.rot_right')) ?>" title="<?= h(t('lb.rot_right')) ?>">↷</button>
+  <a class="dlbtn" href="#" download title="<?= h(t('lb.download')) ?>" aria-label="<?= h(t('lb.download')) ?>">⤓</a>
+  <button class="playbtn" aria-label="<?= h(t('lb.play_aria')) ?>" title="<?= h(t('lb.play')) ?>">▶</button>
+  <button class="fsbtn" aria-label="<?= h(t('lb.fs_aria')) ?>" title="<?= h(t('lb.fs')) ?>">⛶</button>
+  <button class="infobtn" aria-label="<?= h(t('lb.info_aria')) ?>" title="<?= h(t('lb.info')) ?>">ⓘ</button>
   <?php if (cfg('faces') !== false): ?>
-  <button class="facebtn" aria-label="Afficher les visages (touche f)" title="Visages (f)">☺</button>
+  <button class="facebtn" aria-label="<?= h(t('lb.faces_aria')) ?>" title="<?= h(t('lb.faces')) ?>">☺</button>
   <?php endif; ?>
-  <button class="prev" aria-label="Précédente">‹</button>
+  <button class="prev" aria-label="<?= h(t('lb.prev')) ?>">‹</button>
   <img alt="">
-  <button class="next" aria-label="Suivante">›</button>
+  <button class="next" aria-label="<?= h(t('lb.next')) ?>">›</button>
   <div class="meta"></div>
-  <aside class="panel" aria-label="Informations EXIF"><dl></dl></aside>
+  <aside class="panel" aria-label="<?= h(t('lb.panel')) ?>"><dl></dl></aside>
 </div>
 
 <script>
+const I18N = <?= js_i18n() ?>;
+const tr = (k, ...a) => { let i = 0; return (I18N[k] !== undefined ? I18N[k] : k).replace(/%[sd]/g, () => a[i++]); };
 (() => {
   const cards = [...document.querySelectorAll('.card')];
   const lb = document.getElementById('lb');
@@ -462,7 +474,7 @@ function url(array $override = []): string {
     const setAlbums = open => {
       albList.hidden = !open;
       albTog.setAttribute('aria-expanded', open ? 'true' : 'false');
-      albTog.textContent = (open ? '▾ ' : '▸ ') + 'Albums';
+      albTog.textContent = (open ? '▾ ' : '▸ ') + tr('albums');
     };
     let albOpen = true;
     try { albOpen = localStorage.getItem('dgAlbums') !== '0'; } catch (e) {}
@@ -528,10 +540,10 @@ function url(array $override = []): string {
       if (v instanceof Node) dd.appendChild(v); else dd.textContent = v;
       dl.append(dt, dd);
     };
-    if (data.error) { add('Erreur', data.error); return; }
-    if (data.title) add('Titre', data.title);
+    if (data.error) { add(tr('error'), data.error); return; }
+    if (data.title) add(tr('title'), data.title);
     if (data.caption) {
-      add('Description', data.caption);
+      add(tr('description'), data.caption);
       dl.lastElementChild.className = 'desc';
     }
     if (data.group) {
@@ -540,14 +552,14 @@ function url(array $override = []): string {
       const a = document.createElement('a');
       a.className = 'tagchip';
       a.href = '?group=' + encodeURIComponent(g.leader.id);
-      a.title = 'Afficher toutes les images de ce groupe';
-      a.textContent = 'Voir les ' + g.count + ' images du groupe';
+      a.title = tr('group_title');
+      a.textContent = tr('group_link', g.count);
       box.appendChild(a);
       const note = document.createElement('div');
       note.className = 'unk';
-      note.textContent = g.isLeader ? 'Cette image est l’image principale du groupe.' : 'Image principale : ' + g.leader.name;
+      note.textContent = g.isLeader ? tr('group_is_main') : tr('group_main', g.leader.name);
       box.appendChild(note);
-      add('Groupe', box);
+      add(tr('group'), box);
     }
     const people = data.people || [];
     if (people.length || data.unknownFaces) {
@@ -556,17 +568,17 @@ function url(array $override = []): string {
         const a = document.createElement('a');
         a.className = 'tagchip';
         a.href = '?tag%5B%5D=' + encodeURIComponent(p.id);
-        a.title = 'Voir toutes les photos de ' + p.name;
+        a.title = tr('people_title', p.name);
         a.textContent = p.name;
         box.appendChild(a);
       });
       if (data.unknownFaces) {
         const u = document.createElement('div');
         u.className = 'unk';
-        u.textContent = data.unknownFaces + (data.unknownFaces > 1 ? ' visages non identifiés' : ' visage non identifié');
+        u.textContent = tr(data.unknownFaces > 1 ? 'unknown_many' : 'unknown_one', data.unknownFaces);
         box.appendChild(u);
       }
-      add('Personnes', box);
+      add(tr('people'), box);
     }
     // les personnes sont déjà listées ci-dessus : on ne les répète pas parmi les étiquettes
     const peopleIds = new Set(people.map(p => String(p.id)));
@@ -577,11 +589,11 @@ function url(array $override = []): string {
         const a = document.createElement('a');
         a.className = 'tagchip';
         a.href = '?tag%5B%5D=' + encodeURIComponent(t.id);
-        a.title = t.path + ' — voir toutes les images avec cette étiquette';
+        a.title = tr('tag_title', t.path);
         a.textContent = t.name;
         box.appendChild(a);
       });
-      add('Étiquettes', box);
+      add(tr('tags'), box);
     }
     for (const [k, v] of Object.entries(data.info || {})) add(k, v);
     if (data.gps) {
@@ -589,7 +601,7 @@ function url(array $override = []): string {
       a.href = 'https://www.openstreetmap.org/?mlat=' + data.gps.lat + '&mlon=' + data.gps.lon + '#map=15/' + data.gps.lat + '/' + data.gps.lon;
       a.target = '_blank'; a.rel = 'noopener noreferrer';
       a.textContent = data.gps.lat.toFixed(5) + ', ' + data.gps.lon.toFixed(5);
-      add('Position GPS', a);
+      add(tr('gps'), a);
     }
   }
   // --- Visages (optionnel) ---
@@ -656,13 +668,13 @@ function url(array $override = []): string {
     const id = cards[cur].dataset.id;
     const panel = lb.classList.contains('info');
     if (!panel && !(facesEnabled && facesOn)) return;
-    if (panel && !cache.has(id)) { dl.replaceChildren(); dl.textContent = 'Chargement…'; }
+    if (panel && !cache.has(id)) { dl.replaceChildren(); dl.textContent = tr('loading'); }
     getData(id).then(d => {
       if (cards[cur].dataset.id !== id) return;
       if (lb.classList.contains('info')) render(d);
       drawFaces();
     }).catch(() => {
-      if (cards[cur].dataset.id === id && lb.classList.contains('info')) render({ error: 'Impossible de lire les informations' });
+      if (cards[cur].dataset.id === id && lb.classList.contains('info')) render({ error: tr('cannot_read') });
     });
   }
   function toggleInfo() {
@@ -724,7 +736,7 @@ function url(array $override = []): string {
   function onFsChange() {
     const on = fsEl() === lb;
     fsBtn.classList.toggle('on', on);
-    const t = on ? 'Quitter le plein écran (p)' : 'Plein écran (p)';
+    const t = on ? tr('fs_exit') : tr('fs_enter');
     fsBtn.title = t; fsBtn.setAttribute('aria-label', t);
     applyRotation();
   }
@@ -736,7 +748,7 @@ function url(array $override = []): string {
     playBtn.textContent = playing ? '⏸' : '▶';
     if (playing && lb.dataset.slidefs === '1' && !fsEl()) enterFs();
     playBtn.classList.toggle('on', playing);
-    const t = playing ? 'Arrêter le diaporama (s)' : 'Lancer le diaporama (s)';
+    const t = playing ? tr('play_stop') : tr('play_start');
     playBtn.title = t; playBtn.setAttribute('aria-label', t);
     schedule();
   }

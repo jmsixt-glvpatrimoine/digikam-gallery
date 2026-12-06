@@ -7,7 +7,7 @@ $CONFIG = $CONFIG_BASE;
 // Réglages modifiables depuis la page « Réglages » (settings.php) : enregistrés dans settings.local.php,
 // qui est prioritaire sur config.php. Supprimez ce fichier pour revenir aux valeurs de config.php.
 const SETTINGS_KEYS = ['title', 'db_path', 'cache_dir', 'thumb_size', 'per_page', 'password',
-                       'groups', 'faces', 'faces_only_identified', 'faces_orientation', 'slideshow_seconds', 'slideshow_fullscreen'];
+                       'groups', 'faces', 'faces_only_identified', 'faces_orientation', 'slideshow_seconds', 'slideshow_fullscreen', 'language'];
 
 function settings_local_file(): string {
     return __DIR__ . '/settings.local.php';
@@ -40,14 +40,114 @@ set_exception_handler(function (Throwable $e) {
         http_response_code(500);
     }
     echo '<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;background:#14161a;color:#e8eaed;padding:20px">'
-       . '<h2>Erreur</h2><pre style="white-space:pre-wrap">' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</pre>'
-       . '<p>Ouvrez <a style="color:#5aa9ff" href="diagnostic.php">diagnostic.php</a> pour identifier le problème.</p></body>';
+       . '<h2>' . h(t('err.title')) . '</h2><pre style="white-space:pre-wrap">' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</pre>'
+       . '<p>' . sprintf(t('err.open_diag_html'), '<a style="color:#5aa9ff" href="diagnostic.php">diagnostic.php</a>') . '</p></body>';
 });
 
 function cfg(string $key) {
     global $CONFIG;
     return $CONFIG[$key] ?? null;
 }
+
+// ---------- Langues ----------
+// Chaque langue est un fichier lang/<code>.php qui retourne un tableau clé => texte ('_name' = nom affiché).
+// Le français (lang/fr.php) est la langue de référence : toute clé absente d'une langue y est reprise.
+// Les clés se terminant par _html peuvent contenir du HTML (texte de confiance, écrit par les traducteurs).
+// Outils : php tools/i18n.php help
+
+const LANG_REF = 'fr';
+
+function lang_valid(string $code): bool {
+    return (bool)preg_match('/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/', $code) && is_file(__DIR__ . '/lang/' . $code . '.php');
+}
+
+function lang_load(string $code): array {
+    static $cache = [];
+    if (!isset($cache[$code])) {
+        $cache[$code] = lang_valid($code) ? (array)(include __DIR__ . '/lang/' . $code . '.php') : [];
+    }
+    return $cache[$code];
+}
+
+// Langues disponibles : code => nom affiché
+function available_langs(): array {
+    $r = [];
+    foreach (glob(__DIR__ . '/lang/*.php') ?: [] as $f) {
+        $code = basename($f, '.php');
+        if (lang_valid($code)) {
+            $d = lang_load($code);
+            $r[$code] = (string)($d['_name'] ?? $code);
+        }
+    }
+    ksort($r);
+    return $r;
+}
+
+// Langue courante : ?lang=xx (mémorisée dans un cookie), cookie, réglage 'language', navigateur, puis français
+function current_lang(): string {
+    static $cur = null;
+    if ($cur !== null) {
+        return $cur;
+    }
+    $cur = LANG_REF;
+    $req = isset($_GET['lang']) ? strtolower((string)$_GET['lang']) : '';
+    if ($req !== '' && lang_valid($req)) {
+        if (!headers_sent()) {
+            setcookie('dglang', $req, ['expires' => time() + 365 * 86400, 'path' => '/', 'samesite' => 'Lax']);
+        }
+        return $cur = $req;
+    }
+    $c = (string)($_COOKIE['dglang'] ?? '');
+    if ($c !== '' && lang_valid($c)) {
+        return $cur = $c;
+    }
+    $conf = (string)cfg('language');
+    if ($conf !== '' && $conf !== 'auto' && lang_valid($conf)) {
+        return $cur = $conf;
+    }
+    foreach (explode(',', (string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '')) as $part) {
+        $code = strtolower(trim(explode(';', $part)[0]));
+        if ($code === '') continue;
+        if (lang_valid($code)) return $cur = $code;
+        $short = explode('-', $code)[0];
+        if (lang_valid($short)) return $cur = $short;
+    }
+    return $cur;
+}
+
+// Texte traduit ; arguments facultatifs insérés avec sprintf (%s, %d, %1$s…)
+function t(string $key, ...$args): string {
+    $s = lang_load(current_lang())[$key] ?? lang_load(LANG_REF)[$key] ?? $key;
+    return $args ? vsprintf($s, $args) : $s;
+}
+
+// Textes du JavaScript : toutes les clés commençant par js. (sans le préfixe), en JSON
+function js_i18n(): string {
+    $all = lang_load(LANG_REF);
+    $cur = lang_load(current_lang());
+    $o = [];
+    foreach ($all as $k => $v) {
+        if (strpos($k, 'js.') === 0) {
+            $o[substr($k, 3)] = $cur[$k] ?? $v;
+        }
+    }
+    return json_encode($o, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+}
+
+// Nombre au format de la langue
+function fmt_num(float $n, int $dec = 0): string {
+    return number_format($n, $dec, t('fmt.dec'), t('fmt.thou'));
+}
+
+// Adresse de la page courante avec une autre langue (conserve les filtres)
+function lang_url(string $code): string {
+    $p = $_GET;
+    $p['lang'] = $code;
+    return '?' . http_build_query($p);
+}
+
+// Ne pas laisser ?lang=… sur les liens construits à partir de l'adresse courante
+current_lang();
 
 function h(?string $s): string {
     return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -65,16 +165,16 @@ function require_auth(): void {
             header('Location: ' . strtok($_SERVER['REQUEST_URI'], '?'));
             exit;
         }
-        $error = 'Mot de passe incorrect';
+        $error = t('login.bad');
     }
     if (empty($_SESSION['ok'])) {
         http_response_code(401);
         echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-           . '<title>Connexion</title><body style="font-family:sans-serif;display:grid;place-items:center;height:100vh;background:#111;color:#eee">'
+           . '<title>' . h(t('login.title')) . '</title><body style="font-family:sans-serif;display:grid;place-items:center;height:100vh;background:#111;color:#eee">'
            . '<form method="post"><h2>' . h(cfg('title')) . '</h2>'
            . (isset($error) ? '<p style="color:#f66">' . h($error) . '</p>' : '')
-           . '<input type="password" name="password" autofocus placeholder="Mot de passe" style="padding:8px"> '
-           . '<button style="padding:8px">Entrer</button></form></body>';
+           . '<input type="password" name="password" autofocus placeholder="' . h(t('login.pw')) . '" style="padding:8px"> '
+           . '<button style="padding:8px">' . h(t('login.enter')) . '</button></form></body>';
         exit;
     }
 }
@@ -85,7 +185,7 @@ function db(): PDO {
         $path = cfg('db_path');
         if (!is_file($path)) {
             http_response_code(500);
-            exit('Base digiKam introuvable : ' . h($path) . ' (voir config.php)');
+            exit(h(t('db.missing', (string)$path)));
         }
         $pdo = new PDO('sqlite:' . $path);
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -250,9 +350,9 @@ function tiff_cli(): ?array {
 function tiff_support(): array {
     $r = [];
     if (class_exists('Imagick')) {
-        try { if (in_array('TIFF', Imagick::queryFormats('TIFF'), true)) $r[] = 'extension Imagick'; } catch (Throwable $e) {}
+        try { if (in_array('TIFF', Imagick::queryFormats('TIFF'), true)) $r[] = t('tiff.imagick'); } catch (Throwable $e) {}
     }
-    if ($cli = tiff_cli()) $r[] = 'ImageMagick/libvips en ligne de commande (' . $cli[0] . ')';
+    if ($cli = tiff_cli()) $r[] = t('tiff.cli', $cli[0]);
     return $r;
 }
 
@@ -334,21 +434,21 @@ function app_version(): string { return (string)app_info()['version']; }
 function app_about(): array {
     $r = [];
     $i = app_info();
-    $r['Application'] = $i['name'] . ' ' . $i['version'];
-    $r['Date de la version'] = $i['date'];
+    $r[t('about.application')] = $i['name'] . ' ' . $i['version'];
+    $r[t('about.date')] = $i['date'];
     $r['PHP'] = PHP_VERSION;
     try {
         $r['SQLite'] = (string)db()->query('SELECT sqlite_version()')->fetchColumn();
         $st = db()->query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'Settings'");
         if ($st->fetchColumn()) {
             $v = db()->query("SELECT value FROM Settings WHERE keyword = 'DBVersion'")->fetchColumn();
-            if ($v !== false && $v !== null) { $r['Schéma de la base digiKam'] = 'version ' . $v; }
+            if ($v !== false && $v !== null) { $r[t('about.schema')] = t('about.schema_v', $v); }
         }
     } catch (Throwable $e) {
     }
-    if (function_exists('gd_info')) { $r['GD'] = (string)(gd_info()['GD Version'] ?? 'oui'); }
-    $r['EXIF'] = function_exists('exif_read_data') ? 'oui' : 'non';
-    $r['Conversion TIFF'] = tiff_support() ? implode(' ; ', tiff_support()) : 'non disponible';
+    if (function_exists('gd_info')) { $r['GD'] = (string)(gd_info()['GD Version'] ?? t('about.yes')); }
+    $r[t('about.exif')] = function_exists('exif_read_data') ? t('about.yes') : t('about.no');
+    $r[t('about.tiff')] = tiff_support() ? implode(' ; ', tiff_support()) : t('about.unavailable');
     return $r;
 }
 

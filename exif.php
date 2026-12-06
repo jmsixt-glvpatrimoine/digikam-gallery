@@ -9,7 +9,7 @@ $id = (int)($_GET['id'] ?? 0);
 $path = image_path($id);
 if ($path === null) {
     http_response_code(404);
-    echo json_encode(['error' => 'Image introuvable']);
+    echo json_encode(['error' => t('img.notfound')]);
     exit;
 }
 
@@ -96,19 +96,19 @@ if (function_exists('exif_read_data') && in_array($ext, ['jpg', 'jpeg', 'tif', '
     $make  = trim($e['Make'] ?? '');
     $model = trim($e['Model'] ?? '');
     if ($model !== '') {
-        $info['Appareil'] = ($make !== '' && stripos($model, $make) !== 0) ? "$make $model" : $model;
+        $info[t('exif.camera')] = ($make !== '' && stripos($model, $make) !== 0) ? "$make $model" : $model;
     }
-    if (!empty($e['LensModel'])) $info['Objectif'] = trim($e['LensModel']);
-    if (($t = rational($e['ExposureTime'] ?? null)) !== null) $info['Exposition'] = fmt_exposure($t);
-    if (($f = rational($e['FNumber'] ?? null)) !== null) $info['Ouverture'] = 'f/' . round($f, 1);
+    if (!empty($e['LensModel'])) $info[t('exif.lens')] = trim($e['LensModel']);
+    if (($t = rational($e['ExposureTime'] ?? null)) !== null) $info[t('exif.exposure')] = fmt_exposure($t);
+    if (($f = rational($e['FNumber'] ?? null)) !== null) $info[t('exif.aperture')] = 'f/' . round($f, 1);
     $iso = $e['ISOSpeedRatings'] ?? null;
     if (is_array($iso)) $iso = $iso[0] ?? null;
-    if ($iso) $info['ISO'] = (string)$iso;
-    if (($fl = rational($e['FocalLength'] ?? null)) !== null) $info['Focale'] = round($fl) . ' mm';
+    if ($iso) $info[t('exif.iso')] = (string)$iso;
+    if (($fl = rational($e['FocalLength'] ?? null)) !== null) $info[t('exif.focal')] = round($fl) . ' mm';
     if (!empty($e['DateTimeOriginal'])) {
-        $info['Prise de vue'] = preg_replace('/^(\d{4}):(\d{2}):(\d{2})/', '$1-$2-$3', $e['DateTimeOriginal']);
+        $info[t('exif.taken')] = preg_replace('/^(\d{4}):(\d{2}):(\d{2})/', '$1-$2-$3', $e['DateTimeOriginal']);
     }
-    if (isset($e['Flash'])) $info['Flash'] = ((int)$e['Flash'] & 1) ? 'Déclenché' : 'Non déclenché';
+    if (isset($e['Flash'])) $info[t('exif.flash')] = ((int)$e['Flash'] & 1) ? t('exif.flash_on') : t('exif.flash_off');
     $lat = gps_coord($e['GPSLatitude'] ?? null, $e['GPSLatitudeRef'] ?? '');
     $lon = gps_coord($e['GPSLongitude'] ?? null, $e['GPSLongitudeRef'] ?? '');
     if ($lat !== null && $lon !== null) $gps = [$lat, $lon];
@@ -123,16 +123,16 @@ try {
     $st->execute();
     if ($m = $st->fetch()) {
         foreach ($m as $k => $v) { if (is_string($v) && is_na($v)) $m[$k] = null; }
-        if (!isset($info['Appareil']) && !empty($m['model'])) {
-            $info['Appareil'] = trim(($m['make'] ?? '') . ' ' . $m['model']);
+        if (!isset($info[t('exif.camera')]) && !empty($m['model'])) {
+            $info[t('exif.camera')] = trim(($m['make'] ?? '') . ' ' . $m['model']);
         }
-        if (!isset($info['Objectif']) && !empty($m['lens'])) $info['Objectif'] = $m['lens'];
-        if (!isset($info['Exposition']) && ($t = fmt_exposure(isset($m['exposureTime']) ? (float)$m['exposureTime'] : null))) {
-            $info['Exposition'] = $t;
+        if (!isset($info[t('exif.lens')]) && !empty($m['lens'])) $info[t('exif.lens')] = $m['lens'];
+        if (!isset($info[t('exif.exposure')]) && ($t = fmt_exposure(isset($m['exposureTime']) ? (float)$m['exposureTime'] : null))) {
+            $info[t('exif.exposure')] = $t;
         }
-        if (!isset($info['Ouverture']) && !empty($m['aperture'])) $info['Ouverture'] = 'f/' . round((float)$m['aperture'], 1);
-        if (!isset($info['ISO']) && !empty($m['sensitivity'])) $info['ISO'] = (string)(int)$m['sensitivity'];
-        if (!isset($info['Focale']) && !empty($m['focalLength'])) $info['Focale'] = round((float)$m['focalLength']) . ' mm';
+        if (!isset($info[t('exif.aperture')]) && !empty($m['aperture'])) $info[t('exif.aperture')] = 'f/' . round((float)$m['aperture'], 1);
+        if (!isset($info[t('exif.iso')]) && !empty($m['sensitivity'])) $info[t('exif.iso')] = (string)(int)$m['sensitivity'];
+        if (!isset($info[t('exif.focal')]) && !empty($m['focalLength'])) $info[t('exif.focal')] = round((float)$m['focalLength']) . ' mm';
     }
 
     $st = $pdo->prepare('SELECT width, height, rating, creationDate FROM ImageInformation WHERE imageid = ?');
@@ -140,10 +140,10 @@ try {
     $st->execute();
     if ($ii = $st->fetch()) {
         if (!empty($ii['width']) && !empty($ii['height'])) {
-            $info['Dimensions'] = $ii['width'] . ' × ' . $ii['height'] . ' px';
+            $info[t('exif.dims')] = $ii['width'] . ' × ' . $ii['height'] . ' px';
         }
-        if (!isset($info['Prise de vue']) && !empty($ii['creationDate'])) {
-            $info['Prise de vue'] = str_replace('T', ' ', substr($ii['creationDate'], 0, 19));
+        if (!isset($info[t('exif.taken')]) && !empty($ii['creationDate'])) {
+            $info[t('exif.taken')] = str_replace('T', ' ', substr($ii['creationDate'], 0, 19));
         }
     }
 
@@ -257,7 +257,7 @@ if (cfg('faces') !== false && isset($all)) {
                 $l = strtolower($leaf);
                 if (strpos($l, 'ignor') !== false) continue;           // visage ignoré
                 $status = strpos($l, 'unconfirm') !== false ? 'unconfirmed' : 'unknown';
-                $label = $status === 'unconfirmed' ? 'À confirmer' : 'Inconnu';
+                $label = $status === 'unconfirmed' ? t('face.unconfirmed') : t('face.unknown');
                 $unknownFaces++;
             } else {
                 $status = $row['property'] === 'tagRegion' ? 'named' : 'suggested';
@@ -318,8 +318,8 @@ if (groups_enabled()) {
 // Aucune ligne « N/A » ou vide dans le panneau
 $info = array_filter($info, fn($v) => !is_na($v));
 
-$info['Fichier'] = basename($path);
-$info['Taille'] = number_format(filesize($path) / 1048576, 2, ',', ' ') . ' Mo';
+$info[t('exif.file')] = basename($path);
+$info[t('exif.size')] = fmt_num(filesize($path) / 1048576, 2) . ' ' . t('unit.mb');
 
 $out = ['info' => $info, 'tags' => $tagsOut];
 if ($group !== null) $out['group'] = $group;

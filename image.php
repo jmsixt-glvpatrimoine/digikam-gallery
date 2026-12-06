@@ -7,7 +7,7 @@ $id = (int)($_GET['id'] ?? 0);
 $path = image_path($id);
 if ($path === null) {
     http_response_code(404);
-    exit('Image introuvable');
+    exit(t('img.notfound'));
 }
 
 // Téléchargement du fichier original (?dl=1), quel que soit son format (TIFF, RAW…)
@@ -31,7 +31,7 @@ $mimes = [
 $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 if (!isset($mimes[$ext])) {
     http_response_code(415);
-    exit('Format non affichable dans un navigateur (RAW, etc.)');
+    exit(t('img.unsupported'));
 }
 
 // TIFF : non affichable par les navigateurs, on envoie une version JPEG
@@ -39,7 +39,7 @@ if ($ext === 'tif' || $ext === 'tiff') {
     $jpg = tiff_jpeg_file($path);
     if ($jpg === null) {
         http_response_code(415);
-        exit('TIFF non convertible : installez l\'extension PHP Imagick ou ImageMagick (voir diagnostic.php)');
+        exit(t('img.tiff_fail'));
     }
     header('Content-Type: image/jpeg');
     header('Content-Length: ' . filesize($jpg));

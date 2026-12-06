@@ -1,59 +1,67 @@
-# Journal des modifications
+# Changelog
 
-Le numéro de version est défini dans `version.php` (majeur.mineur.correctif).
+🇫🇷 [Version française](CHANGELOG.fr.md). The version number is defined in `version.php` (major.minor.patch); texts live in `lang/*.php` (`hist.<version>` keys).
+
+## 2.0.0 — 2026-12-06
+
+- Web interface to manage translations (Settings › Translations): add a language, edit the texts, progress, CSV import/export, consistency check.
+
+## 1.10.0 — 2026-12-06
+
+- Multilingual interface and documentation (French, English), language selector in the ☰ menu and in Settings, translation tools (tools/i18n.php).
 
 ## 1.9.3 — 2026-12-05
 
-- Description : réparation des caractères « � » (texte mixte UTF-8/Windows-1252, reprise depuis XMP incorporé ou fichier .xmp associé, EXIF, IPTC).
+- Description: repair of “�” characters (mixed UTF-8/Windows-1252 text, text recovered from embedded XMP or a sidecar .xmp file, EXIF, IPTC).
 
 ## 1.9.2 — 2026-12-05
 
-- Panneau d'informations : les métadonnées « N/A » ou vides ne sont plus affichées.
+- Information panel: “N/A” or empty metadata are no longer displayed.
 
 ## 1.9.1 — 2026-12-05
 
-- Correction des accents dans les descriptions et titres (conversion d'encodage, reprise du texte depuis XMP/EXIF/IPTC quand la base contient des « ? »).
+- Fixed accents in descriptions and titles (encoding conversion, text recovered from XMP/EXIF/IPTC when the database contains “?”).
 
 ## 1.9.0 — 2026-12-05
 
-- Plein écran dans la visionneuse (bouton ⛶, touche P) et option « diaporama en plein écran ».
+- Full screen in the viewer (⛶ button, P key) and “slideshow in full screen” option.
 
 ## 1.8.0 — 2026-12-05
 
-- Diaporama dans la visionneuse (bouton ▶, touche S) ; durée d'affichage réglable dans Réglages.
+- Slideshow in the viewer (▶ button, S key); display duration adjustable in Settings.
 
 ## 1.7.1 — 2026-12-05
 
-- Page d'aide utilisateur (menu ☰), titre en bleu, espacement sous le titre.
+- User help page (☰ menu), blue title, spacing under the title.
 
 ## 1.7.0 — 2026-12-05
 
-- Menu ☰ (Réglages, À propos), page Réglages (settings.local.php), téléchargement de l'image d'origine, indicateur de version.
+- Menu ☰ (Settings, About), Settings page (settings.local.php), download of the original image, version indicator.
 
 ## 1.6.0
 
-- Rotation de l'image dans la visionneuse, lecture des TIFF (conversion en JPEG), cache des miniatures protégé.
+- Image rotation in the viewer, TIFF support (JPEG conversion), protected thumbnail cache.
 
 ## 1.5.0
 
-- Choix des dossiers racine dans le diagnostic (hébergement Linux), noms d'albums, bouton masquer/afficher les albums.
+- Root folder selection in diagnostics (Linux hosting), album names, show/hide albums button.
 
 ## 1.4.0
 
-- Groupes d'images digiKam : image principale seule et lien vers le groupe.
+- digiKam image groups: main image only and link to the group.
 
 ## 1.3.0
 
-- Visages reconnus (optionnel) : cadres, noms, recherche par personne, visages identifiés seulement.
+- Recognised faces (optional): boxes, names, search by person, identified faces only.
 
 ## 1.2.0
 
-- Arbre d'étiquettes repliable avec compteurs incluant les sous-étiquettes.
+- Collapsible tag tree with counters including sub-tags.
 
 ## 1.1.0
 
-- Informations EXIF, étiquettes et description dans la visionneuse, recherche par étiquette.
+- EXIF information, tags and description in the viewer, search by tag.
 
 ## 1.0.0
 
-- Première version : galerie, albums, visionneuse.
+- First version: gallery, albums, viewer.

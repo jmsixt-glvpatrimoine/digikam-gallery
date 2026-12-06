@@ -9,9 +9,7 @@ if (!$isLocal && (string)cfg('password') === '') {
     http_response_code(403);
     header('Content-Type: text/html; charset=utf-8');
     exit('<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;padding:20px">'
-       . '<h3>Diagnostic réservé à un accès local</h3>'
-       . '<p>Pour l\'utiliser sur un serveur distant, définissez un mot de passe (<code>\'password\'</code>) dans <code>config.php</code>, '
-       . 'ou ouvrez un tunnel SSH : <code>ssh -L 8080:localhost:80 utilisateur@serveur</code>, puis visitez <code>http://localhost:8080/…/diagnostic.php</code>.</p></body>');
+       . '<h3>' . h(t('diag.forbidden_h')) . '</h3><p>' . t('diag.forbidden_html') . '</p></body>');
 }
 require_auth();
 if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -69,8 +67,7 @@ function save_local_roots(array $map): bool {
         }
     }
     ksort($out);
-    $code = "<?php\n// Généré par diagnostic.php : dossier réel de chaque collection digiKam (prioritaire sur config.php).\n"
-          . "// Supprimez une ligne (ou ce fichier) pour revenir à la détection automatique.\nreturn " . var_export($out, true) . ";\n";
+    $code = "<?php\n// " . t('diag.roots_comment') . "\nreturn " . var_export($out, true) . ";\n";
     $file = local_roots_file();
     $tmp = $file . '.tmp' . getmypid();
     if (@file_put_contents($tmp, $code, LOCK_EX) === false) {
@@ -123,14 +120,14 @@ if (extension_loaded('pdo_sqlite') && is_file((string)cfg('db_path'))) {
     // Vérification d'un dossier pour une collection
     if (isset($_GET['check'])) {
         $row = root_row(db(), (int)($_GET['id'] ?? 0));
-        if (!$row) json_out(['error' => 'Collection inconnue']);
+        if (!$row) json_out(['error' => t('diag.unknown_coll')]);
         json_out(sample_check(db(), (int)$row['id'], (string)($_GET['path'] ?? '')));
     }
 
     // Recherche automatique : dossiers portant le nom de la collection, classés selon les fichiers retrouvés
     if (isset($_GET['suggest'])) {
         $row = root_row(db(), (int)($_GET['id'] ?? 0));
-        if (!$row) json_out(['error' => 'Collection inconnue']);
+        if (!$row) json_out(['error' => t('diag.unknown_coll')]);
         $targets = [];
         $ident = (string)$row['identifier'];
         if (($pos = strpos($ident, '?')) !== false) {
@@ -180,7 +177,7 @@ if (extension_loaded('pdo_sqlite') && is_file((string)cfg('db_path'))) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['saveroots'])) {
         $flash = [];
         if (!hash_equals($_SESSION['dgtoken'], (string)($_POST['token'] ?? ''))) {
-            $flash[] = ['ko', 'Jeton de sécurité invalide : rechargez la page et recommencez.'];
+            $flash[] = ['ko', t('set.err_token')];
         } else {
             $map = local_roots();
             foreach ((array)($_POST['roots'] ?? []) as $id => $p) {
@@ -193,16 +190,15 @@ if (extension_loaded('pdo_sqlite') && is_file((string)cfg('db_path'))) {
                 }
                 $real = @realpath($p);
                 if ($real === false || !@is_dir($real)) {
-                    $flash[] = ['ko', "Collection $id : le dossier « " . $p . ' » est introuvable pour PHP, non enregistré.'];
+                    $flash[] = ['ko', t('diag.err_coll_dir', $id, $p)];
                     continue;
                 }
                 $map[$id] = norm_path($real);
             }
             if (save_local_roots($map)) {
-                $flash[] = ['ok', 'Dossiers enregistrés dans roots.local.php.'];
+                $flash[] = ['ok', t('diag.flash_saved')];
             } else {
-                $flash[] = ['ko', 'Impossible d\'écrire roots.local.php (dossier de l\'application non inscriptible). '
-                    . 'Donnez les droits d\'écriture à PHP sur ce dossier, ou copiez ce bloc dans config.php : '
+                $flash[] = ['ko', t('diag.err_write')
                     . '\'roots\' => ' . preg_replace('/\s+/', ' ', var_export($map, true)) . ','];
             }
         }
@@ -212,7 +208,7 @@ if (extension_loaded('pdo_sqlite') && is_file((string)cfg('db_path'))) {
     }
 }
 
-function ok(bool $v): string { return $v ? '<b class="ok">✔ OK</b>' : '<b class="ko">✘ PROBLÈME</b>'; }
+function ok(bool $v): string { return $v ? '<b class="ok">✔ OK</b>' : '<b class="ko">✘ ' . h(t('diag.problem')) . '</b>'; }
 $rows = [];   // [libellé, état html, détail html]
 function row(string $label, bool $good, string $detail = ''): void {
     global $rows;
@@ -220,33 +216,30 @@ function row(string $label, bool $good, string $detail = ''): void {
 }
 
 // 1) PHP et extensions
-row('Version de PHP', version_compare(PHP_VERSION, '7.4', '>='), h(PHP_VERSION . ' (' . PHP_OS_FAMILY . ')'));
+row(t('diag.r_php'), version_compare(PHP_VERSION, '7.4', '>='), h(PHP_VERSION . ' (' . PHP_OS_FAMILY . ')'));
 $pdoSqlite = extension_loaded('pdo_sqlite');
-row('Extension pdo_sqlite', $pdoSqlite, $pdoSqlite ? '' : 'Dans <code>C:\xampp\php\php.ini</code>, retirez le « ; » devant <code>extension=pdo_sqlite</code>, puis redémarrez Apache.');
+row(t('diag.r_pdo'), $pdoSqlite, $pdoSqlite ? '' : t('diag.h_pdo_html'));
 $gd = extension_loaded('gd');
 $gdInfo = $gd ? gd_info() : [];
-row('Extension gd (miniatures)', $gd, $gd
-    ? 'JPEG : ' . (!empty($gdInfo['JPEG Support']) ? 'oui' : 'NON') . ' · PNG : ' . (!empty($gdInfo['PNG Support']) ? 'oui' : 'NON')
-      . ' · WebP : ' . (!empty($gdInfo['WebP Support']) ? 'oui' : 'non') . ' · GIF : ' . (!empty($gdInfo['GIF Read Support']) ? 'oui' : 'non')
-    : 'Dans <code>php.ini</code>, retirez le « ; » devant <code>extension=gd</code>, puis redémarrez Apache.');
-row('Extension mbstring', extension_loaded('mbstring'), extension_loaded('mbstring') ? '' : 'Retirez le « ; » devant <code>extension=mbstring</code>.');
+row(t('diag.r_gd'), $gd, $gd
+    ? t('diag.gd_info', !empty($gdInfo['JPEG Support']) ? t('diag.yes') : t('diag.NO'), !empty($gdInfo['PNG Support']) ? t('diag.yes') : t('diag.NO'),
+        !empty($gdInfo['WebP Support']) ? t('diag.yes') : t('diag.no'), !empty($gdInfo['GIF Read Support']) ? t('diag.yes') : t('diag.no'))
+    : t('diag.h_gd_html'));
+row(t('diag.r_mb'), extension_loaded('mbstring'), extension_loaded('mbstring') ? '' : t('diag.h_mb_html'));
 $exifOk = extension_loaded('exif');
-$rows[] = ['Extension exif (infos EXIF, orientation)', $exifOk ? ok(true) : '<b class="warn">⚠ facultatif</b>',
-           $exifOk ? '' : 'Retirez le « ; » devant <code>extension=exif</code> pour l\'EXIF (placée après mbstring dans php.ini).'];
+$optional = '<b class="warn">' . h(t('diag.optional')) . '</b>';
+$rows[] = [h(t('diag.r_exif')), $exifOk ? ok(true) : $optional, $exifOk ? '' : t('diag.h_exif_html')];
 $tiffSup = tiff_support();
-$rows[] = ['Lecture des images TIFF', $tiffSup ? ok(true) : '<b class="warn">⚠ facultatif</b>',
-           $tiffSup ? h(implode(' ; ', $tiffSup)) : 'Les navigateurs n\'affichent pas le TIFF : il est converti en JPEG par Imagick ou ImageMagick, absents ici. Linux : <code>sudo apt install php-imagick</code> (ou <code>imagemagick</code>). Windows/XAMPP : installez ImageMagick (cochez « Add to PATH ») et redémarrez Apache. Sans cela, les TIFF s\'affichent en vignette grise.'];
-$rows[] = ['Version de l\'application', ok(true), h(app_info()['name'] . ' ' . app_version() . ' (' . app_info()['date'] . ')')];
-$rows[] = ['memory_limit', '<b class="ok">info</b>', h(ini_get('memory_limit')) . ' (les grosses photos demandent beaucoup de mémoire pour les miniatures)'];
-$rows[] = ['php.ini utilisé', '<b class="ok">info</b>', h((string)php_ini_loaded_file())];
+$rows[] = [h(t('diag.r_tiff')), $tiffSup ? ok(true) : $optional, $tiffSup ? h(implode(' ; ', $tiffSup)) : t('diag.h_tiff_html')];
+$rows[] = [h(t('diag.r_app')), ok(true), h(app_info()['name'] . ' ' . app_version() . ' (' . app_info()['date'] . ')')];
+$rows[] = ['memory_limit', '<b class="ok">' . h(t('diag.info')) . '</b>', h(ini_get('memory_limit') . t('diag.h_mem'))];
+$rows[] = [h(t('diag.r_ini')), '<b class="ok">' . h(t('diag.info')) . '</b>', h((string)php_ini_loaded_file())];
 
 // 2) Base de données
 $dbPath = (string)cfg('db_path');
 $dbExists = is_file($dbPath);
-row('Fichier de base (db_path)', $dbExists,
-    h($dbPath) . ($dbExists ? ' — ' . number_format(filesize($dbPath) / 1048576, 1, ',', ' ') . ' Mo'
-    : '<br>Fichier introuvable. Utilisez des <b>barres obliques /</b> (ex. <code>C:/Users/Vous/Pictures/digikam4.db</code>). '
-      . 'Son emplacement est indiqué dans digiKam : Configuration → Configurer digiKam → Base de données.'));
+row(t('diag.r_db'), $dbExists,
+    h($dbPath) . ($dbExists ? ' — ' . h(fmt_num(filesize($dbPath) / 1048576, 1) . ' ' . t('unit.mb')) : t('diag.h_db_missing_html')));
 
 $pdo = null;
 if ($pdoSqlite && $dbExists) {
@@ -255,37 +248,37 @@ if ($pdoSqlite && $dbExists) {
         $tables = $pdo->query("SELECT name FROM sqlite_master WHERE type='table'")->fetchAll(PDO::FETCH_COLUMN);
         $need = ['Images', 'Albums', 'AlbumRoots'];
         $missing = array_diff($need, $tables);
-        row('Tables digiKam', !$missing, $missing
-            ? 'Tables absentes : ' . h(implode(', ', $missing)) . '. Ce n\'est sans doute pas <code>digikam4.db</code> (ne pas prendre <code>thumbnails-digikam.db</code>).'
-            : 'Images, Albums, AlbumRoots présentes');
+        row(t('diag.r_tables'), !$missing, $missing
+            ? t('diag.h_tables_missing_html', h(implode(', ', $missing)))
+            : t('diag.h_tables_ok'));
         if (!$missing) {
             $n = (int)$pdo->query('SELECT COUNT(*) FROM Images WHERE status = 1 AND category = 1')->fetchColumn();
-            row('Images (photos visibles)', $n > 0, $n . ' image(s)' . ($n ? '' : ' — la base est vide'));
+            row(t('diag.r_images'), $n > 0, h(t('diag.h_images', $n) . ($n ? '' : t('diag.h_images_empty'))));
         }
     } catch (Throwable $e) {
-        row('Ouverture de la base', false, h($e->getMessage())
-            . '<br>« database is locked » : fermez digiKam ou travaillez sur une copie de <code>digikam4.db</code>.');
+        row(t('diag.r_open'), false, h($e->getMessage()) . t('diag.h_locked_html'));
     }
 }
 
 // 3) Dossier de cache
 $cache = ensure_cache_dir();
-row('Dossier de cache', is_dir($cache) && is_writable($cache), h($cache));
+row(t('diag.r_cache'), is_dir($cache) && is_writable($cache), h($cache));
 
-echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnostic</title>'
+echo '<!doctype html><html lang="' . h(current_lang()) . '"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . h(t('diag.title')) . '</title>'
    . '<style>body{font:14px/1.5 system-ui,sans-serif;max-width:1000px;margin:20px auto;padding:0 14px;background:#14161a;color:#e8eaed}'
    . 'table{border-collapse:collapse;width:100%;margin:10px 0 24px}td,th{border:1px solid #2c313a;padding:6px 10px;text-align:left;vertical-align:top}'
    . 'th{background:#1d2026}.ok{color:#5fd38d}.ko{color:#ff6b6b}.warn{color:#f5c542}code{background:#262b33;padding:1px 5px;border-radius:4px}'
    . 'h2{margin-top:28px}small{color:#8b93a1}</style>';
-echo '<h1>Diagnostic de la galerie digiKam</h1>';
-echo '<h2>1. Environnement</h2><table><tr><th>Contrôle</th><th>État</th><th>Détail</th></tr>';
+echo '<p><a href="index.php" style="color:#5aa9ff">' . h(t('help.back')) . '</a></p>';
+echo '<h1>' . h(t('diag.h1')) . '</h1>';
+echo '<h2>' . h(t('diag.h_env')) . '</h2><table><tr><th>' . h(t('diag.th_check')) . '</th><th>' . h(t('diag.th_state')) . '</th><th>' . h(t('diag.th_detail')) . '</th></tr>';
 foreach ($rows as [$l, $s, $d]) echo "<tr><td>$l</td><td>$s</td><td>$d</td></tr>";
 echo '</table>';
 
 if ($pdo) {
     // 4) Collections (AlbumRoots)
-    echo '<h2>2. Collections (dossiers racine de digiKam)</h2>';
-    echo '<table><tr><th>id</th><th>Nom</th><th>identifier</th><th>specificPath (base)</th><th>Chemin utilisé</th><th>Existe ?</th></tr>';
+    echo '<h2>' . h(t('diag.h_coll')) . '</h2>';
+    echo '<table><tr><th>id</th><th>' . h(t('diag.th_name')) . '</th><th>identifier</th><th>specificPath (base)</th><th>' . h(t('diag.th_used')) . '</th><th>' . h(t('diag.th_exists')) . '</th></tr>';
     $rootsOk = true;
     foreach ($pdo->query('SELECT id, label, identifier, specificPath FROM AlbumRoots ORDER BY id') as $r) {
         $used = root_path((int)$r['id']);
@@ -294,10 +287,7 @@ if ($pdo) {
         echo '<tr><td>' . (int)$r['id'] . '</td><td>' . h($r['label']) . '</td><td><small>' . h($r['identifier']) . '</small></td><td>'
            . h($r['specificPath']) . '</td><td>' . h((string)$used) . '</td><td>' . ok($exists) . '</td></tr>';
         if (!$exists) {
-            echo '<tr><td colspan="6">➜ Le dossier « ' . h((string)$used) . ' » est introuvable <b>pour PHP</b>. '
-               . 'Indiquez le bon dossier dans la section <a href="#roots" style="color:#5aa9ff">« Choisir les dossiers racine »</a> ci-dessous '
-               . '(sous Linux, par exemple <code>/mnt/photos/' . h(basename((string)$used)) . '</code>). '
-               . 'Sous Windows, si le lecteur réseau (ex. H:) n\'est pas visible, lancez Apache depuis votre session et non comme service.</td></tr>';
+            echo '<tr><td colspan="6">' . t('diag.notfound_html', h((string)$used), h(basename((string)$used))) . '</td></tr>';
         }
     }
     echo '</table>';
@@ -314,29 +304,32 @@ if ($pdo) {
        . '#dirmodal .box{background:#1d2026;border:1px solid #2c313a;border-radius:10px;padding:14px 16px;width:min(560px,92vw);max-height:80vh;display:flex;flex-direction:column}'
        . '#dirmodal h3{margin:0 0 8px;word-break:break-all;font-size:15px}#dirmodal .dirs{overflow:auto;flex:1;border:1px solid #2c313a;border-radius:6px;margin-bottom:8px;min-height:120px}'
        . '#dirmodal .dirs a{display:block;padding:5px 10px;color:#e8eaed;cursor:pointer;text-decoration:none}#dirmodal .dirs a:hover{background:#262b33}</style>';
-    echo '<h2 id="roots">Choisir les dossiers racine</h2>';
+    echo '<h2 id="roots">' . h(t('diag.h_roots')) . '</h2>';
     foreach (($_SESSION['dgflash'] ?? []) as [$kind, $msg]) {
         echo '<p class="' . ($kind === 'ok' ? 'ok' : 'ko') . '">' . h($msg) . '</p>';
     }
     unset($_SESSION['dgflash']);
-    echo '<p>Pour chaque collection digiKam, indiquez le dossier où se trouvent ses photos <b>sur ce serveur</b> '
-       . '(par exemple après un déménagement sous Linux : <code>/mnt/photos/Personnes</code>). '
-       . 'Le test compare un échantillon d\'images de la base avec les fichiers présents dans le dossier. '
-       . 'Champ vide = détection automatique.</p>';
+    echo '<p>' . t('diag.roots_intro_html') . '</p>';
     echo '<form method="post" id="rootsform"><input type="hidden" name="saveroots" value="1">'
        . '<input type="hidden" name="token" value="' . h($_SESSION['dgtoken']) . '"><div id="prefixbox" hidden></div>'
-       . '<table><tr><th style="width:28%">Collection</th><th>Dossier sur ce serveur</th></tr>';
+       . '<table><tr><th style="width:28%">' . h(t('diag.th_coll')) . '</th><th>' . h(t('diag.th_folder')) . '</th></tr>';
     foreach ($pdo->query('SELECT id, label, identifier FROM AlbumRoots ORDER BY id')->fetchAll() as $r) {
         $rid = (int)$r['id'];
         echo '<tr data-id="' . $rid . '"><td><b>' . h($r['label']) . '</b><br><small>id ' . $rid . '<br>' . h($r['identifier']) . '</small></td><td>'
            . '<input type="text" class="rootpath" name="roots[' . $rid . ']" value="' . h((string)($local[$rid] ?? ($cfgRoots[$rid] ?? ''))) . '" '
            . 'placeholder="' . h((string)detect_root_path($rid)) . '" data-detected="' . h((string)detect_root_path($rid)) . '" spellcheck="false" autocomplete="off">'
-           . '<button type="button" class="browse">Parcourir…</button><button type="button" class="auto">Chercher automatiquement</button>'
+           . '<button type="button" class="browse">' . h(t('diag.browse')) . '</button><button type="button" class="auto">' . h(t('diag.auto')) . '</button>'
            . '<div class="check"></div><div class="sugg"></div></td></tr>';
     }
-    echo '</table><p><button type="submit" class="primary">Enregistrer</button> '
-       . '<small>Écrit <code>roots.local.php</code> ; il prend le pas sur <code>config.php</code>. Rechargez ensuite cette page pour tout revérifier.</small></p></form>';
+    echo '</table><p><button type="submit" class="primary">' . h(t('set.save')) . '</button> '
+       . '<small>' . t('diag.save_hint_html') . '</small></p></form>';
     echo '<div id="dirmodal"></div>';
+    $dgt = [];
+    foreach (array_merge(lang_load(LANG_REF), lang_load(current_lang())) as $k => $v) {
+        if (strncmp($k, 'diagjs.', 7) === 0) $dgt[substr($k, 7)] = $v;
+    }
+    echo '<script>const DGT = ' . json_encode($dgt, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP)
+       . ';const tr = (k, ...a) => { let i = 0; return (DGT[k] || k).replace(/%[sd]/g, () => a[i++]); };</script>' . "\n";
     echo <<<'JS'
 <script>
 (() => {
@@ -352,18 +345,18 @@ if ($pdo) {
     const out = r.querySelector('.check');
     const path = effective(r);
     out.replaceChildren();
-    if (!path) { out.append(el('span', { className: 'warn' }, 'Aucun dossier indiqué.')); return; }
+    if (!path) { out.append(el('span', { className: 'warn' }, tr('no_dir'))); return; }
     try {
       const d = await getJSON('?check=1&id=' + r.dataset.id + '&path=' + encodeURIComponent(path));
       let cls, msg;
-      if (!d.isDir) { cls = 'ko'; msg = '✘ dossier introuvable pour PHP'; }
-      else if (!d.readable) { cls = 'ko'; msg = '✘ dossier non lisible par l’utilisateur PHP (droits, open_basedir)'; }
-      else if (d.sample === 0) { cls = 'warn'; msg = '⚠ dossier lisible, mais aucune image de cette collection à tester'; }
-      else if (d.found === d.sample) { cls = 'ok'; msg = '✔ ' + d.found + '/' + d.sample + ' fichiers de test trouvés'; }
-      else if (d.found === 0) { cls = 'ko'; msg = '✘ 0/' + d.sample + ' fichier de test trouvé : ce n’est pas le bon dossier'; }
-      else { cls = 'warn'; msg = '⚠ ' + d.found + '/' + d.sample + ' fichiers trouvés (dossier partiel, ou fichiers déplacés)'; }
+      if (!d.isDir) { cls = 'ko'; msg = tr('not_dir'); }
+      else if (!d.readable) { cls = 'ko'; msg = tr('not_readable'); }
+      else if (d.sample === 0) { cls = 'warn'; msg = tr('no_sample'); }
+      else if (d.found === d.sample) { cls = 'ok'; msg = tr('all_found', d.found, d.sample); }
+      else if (d.found === 0) { cls = 'ko'; msg = tr('none_found', d.sample); }
+      else { cls = 'warn'; msg = tr('partial', d.found, d.sample); }
       out.append(el('span', { className: cls }, msg));
-    } catch (e) { out.append(el('span', { className: 'ko' }, 'Vérification impossible.')); }
+    } catch (e) { out.append(el('span', { className: 'ko' }, tr('check_fail'))); }
   }
 
   // Navigateur de dossiers
@@ -375,17 +368,17 @@ if ($pdo) {
     modal.replaceChildren();
     const box = el('div', { className: 'box' });
     box.append(el('h3', {}, d.path));
-    if (!d.readable) box.append(el('p', { className: 'ko' }, 'Dossier non lisible par PHP.'));
+    if (!d.readable) box.append(el('p', { className: 'ko' }, tr('unreadable')));
     const list = el('div', { className: 'dirs' });
     const item = (label, fn) => { const a = el('a', {}, label); a.onclick = fn; return a; };
-    if (d.parent) list.append(item('⬆  dossier parent', () => browse(r, d.parent)));
+    if (d.parent) list.append(item(tr('parent'), () => browse(r, d.parent)));
     d.dirs.forEach(n => list.append(item('📁 ' + n, () => browse(r, (d.path === '/' ? '' : d.path) + '/' + n))));
-    if (!d.dirs.length && d.readable) list.append(el('p', { style: 'padding:6px 10px;color:#8b93a1' }, 'Aucun sous-dossier.'));
+    if (!d.dirs.length && d.readable) list.append(el('p', { style: 'padding:6px 10px;color:#8b93a1' }, tr('no_subdirs')));
     box.append(list);
-    if (d.truncated) box.append(el('small', {}, 'Liste tronquée à 500 dossiers.'));
-    const choose = el('button', { type: 'button', className: 'primary' }, 'Choisir ce dossier');
+    if (d.truncated) box.append(el('small', {}, tr('truncated')));
+    const choose = el('button', { type: 'button', className: 'primary' }, tr('choose'));
     choose.onclick = () => { input(r).value = d.path; closeModal(); check(r); };
-    const cancel = el('button', { type: 'button' }, 'Annuler');
+    const cancel = el('button', { type: 'button' }, tr('cancel'));
     cancel.onclick = closeModal;
     box.append(el('div', {}), choose, cancel);
     modal.append(box);
@@ -396,21 +389,21 @@ if ($pdo) {
   // Recherche automatique de dossiers portant le nom de la collection
   async function auto(r) {
     const box = r.querySelector('.sugg');
-    box.replaceChildren(el('small', {}, 'Recherche en cours…'));
+    box.replaceChildren(el('small', {}, tr('searching')));
     try {
       const d = await getJSON('?suggest=1&id=' + r.dataset.id);
       box.replaceChildren();
       if (!d.candidates.length) {
-        box.append(el('small', {}, 'Aucun dossier de ce nom trouvé (/mnt, /media, /srv, /home, /data…). Utilisez « Parcourir… ».'));
+        box.append(el('small', {}, tr('no_cand')));
         return;
       }
       d.candidates.forEach(c => {
-        const a = el('a', { href: '#', className: 'cand' }, c.path + ' — ' + c.found + '/' + c.sample + ' fichiers');
+        const a = el('a', { href: '#', className: 'cand' }, tr('cand', c.path, c.found, c.sample));
         a.onclick = e => { e.preventDefault(); input(r).value = c.path; check(r); };
         box.append(a, el('br'));
       });
-      if (d.timedOut) box.append(el('small', {}, 'Recherche interrompue (trop longue) : la liste peut être incomplète.'));
-    } catch (e) { box.replaceChildren(el('small', { className: 'ko' }, 'Recherche impossible.')); }
+      if (d.timedOut) box.append(el('small', {}, tr('timeout')));
+    } catch (e) { box.replaceChildren(el('small', { className: 'ko' }, tr('search_fail'))); }
   }
 
   // Remplacement d'un préfixe commun (ex. H:/Drive partagés/Database  →  /mnt/photos)
@@ -424,9 +417,9 @@ if ($pdo) {
     if (prefix.length > 1) {
       const box = document.getElementById('prefixbox');
       box.hidden = false;
-      box.append(el('div', {}, 'Les chemins d’origine commencent tous par « ' + prefix + ' ». Indiquez où ce dossier se trouve maintenant :'));
+      box.append(el('div', {}, tr('prefix', prefix)));
       const np = el('input', { type: 'text', placeholder: '/mnt/photos', spellcheck: false });
-      const go = el('button', { type: 'button' }, 'Appliquer à toutes les collections');
+      const go = el('button', { type: 'button' }, tr('apply_all'));
       go.onclick = () => {
         const base = np.value.trim().replace(/\/+$/, '');
         if (!base) return;
@@ -452,21 +445,21 @@ JS;
     echo "\n";
 
     // 5) Échantillon d'images
-    echo '<h2>3. Test sur 5 images</h2>';
-    echo '<table><tr><th>id</th><th>Fichier (chemin construit)</th><th>Trouvé ?</th><th>Miniature</th></tr>';
+    echo '<h2>' . h(t('diag.h_sample')) . '</h2>';
+    echo '<table><tr><th>id</th><th>' . h(t('diag.th_file')) . '</th><th>' . h(t('diag.th_found')) . '</th><th>' . h(t('diag.th_thumb')) . '</th></tr>';
     $sample = $pdo->query(
         'SELECT i.id, i.name, a.relativePath, a.albumRoot FROM Images i JOIN Albums a ON a.id = i.album
          WHERE i.status = 1 AND i.category = 1 ORDER BY i.id LIMIT 5'
     )->fetchAll();
     foreach ($sample as $im) {
         $root = root_path((int)$im['albumRoot']);
-        $full = $root === null ? '(collection inconnue)' : $root . rtrim($im['relativePath'], '/') . '/' . $im['name'];
+        $full = $root === null ? t('diag.unknown_root') : $root . rtrim($im['relativePath'], '/') . '/' . $im['name'];
         $found = $root !== null && is_file($full);
         $thumb = '—';
         if ($found && $gd) {
             $info = @getimagesize($full);
             if ($info === false) {
-                $thumb = '<b class="warn">format non lisible par PHP (RAW, HEIC…)</b>';
+                $thumb = '<b class="warn">' . h(t('diag.thumb_unreadable')) . '</b>';
             } else {
                 $need = (int)(($info[0] * $info[1] * 4 * 1.8) / 1048576);
                 $limit = ini_get('memory_limit');
@@ -475,44 +468,44 @@ JS;
                 if ($u === 'g') $bytes *= 1073741824; elseif ($u === 'm') $bytes *= 1048576; elseif ($u === 'k') $bytes *= 1024;
                 $enough = $limit === '-1' || $bytes <= 0 || $bytes > $need * 1048576;
                 $thumb = $enough ? '<b class="ok">✔ ' . $info[0] . '×' . $info[1] . ' px</b>'
-                                 : '<b class="ko">✘ ' . $info[0] . '×' . $info[1] . ' px : ~' . $need . ' Mo requis, memory_limit=' . h($limit) . '</b>';
+                                 : '<b class="ko">✘ ' . h(t('diag.thumb_mem', $info[0], $info[1], $need, $limit)) . '</b>';
             }
         }
         echo '<tr><td>' . (int)$im['id'] . '</td><td>' . h($full) . '</td><td>' . ok($found) . '</td><td>' . $thumb . '</td></tr>';
     }
-    if (!$sample) echo '<tr><td colspan="4">Aucune image dans la base.</td></tr>';
+    if (!$sample) echo '<tr><td colspan="4">' . h(t('diag.no_images')) . '</td></tr>';
     echo '</table>';
 
     // Groupes d'images
-    echo '<h2>Groupes d\'images</h2>';
+    echo '<h2>' . h(t('diag.h_groups')) . '</h2>';
     if (cfg('groups') === false) {
-        echo '<p>Désactivés dans <code>config.php</code> (<code>\'groups\' =&gt; false</code>).</p>';
+        echo '<p>' . t('diag.groups_off_html') . '</p>';
     } elseif (!groups_enabled()) {
-        echo '<p>Table <code>ImageRelations</code> absente : pas de groupes dans cette base.</p>';
+        echo '<p>' . t('diag.groups_notable_html') . '</p>';
     } else {
         try {
             $rel = $pdo->query('SELECT type, COUNT(*) AS n FROM ImageRelations GROUP BY type ORDER BY type')->fetchAll();
             $g = (int)$pdo->query('SELECT COUNT(*) FROM ImageRelations WHERE type = ' . DK_REL_GROUPED)->fetchColumn();
             $leaders = (int)$pdo->query('SELECT COUNT(DISTINCT object) FROM ImageRelations WHERE type = ' . DK_REL_GROUPED)->fetchColumn();
-            echo '<table><tr><th>Contrôle</th><th>État</th><th>Détail</th></tr>';
-            echo '<tr><td>Images rangées dans un groupe (type ' . DK_REL_GROUPED . ')</td><td>'
-               . ($g ? ok(true) : '<b class="warn">aucune</b>') . '</td><td>' . $g . ' image(s) dans ' . $leaders . ' groupe(s)</td></tr>';
+            echo '<table><tr><th>' . h(t('diag.th_check')) . '</th><th>' . h(t('diag.th_state')) . '</th><th>' . h(t('diag.th_detail')) . '</th></tr>';
+            echo '<tr><td>' . h(t('diag.g_row', DK_REL_GROUPED)) . '</td><td>'
+               . ($g ? ok(true) : '<b class="warn">' . h(t('diag.none')) . '</b>') . '</td><td>' . h(t('diag.g_detail', $g, $leaders)) . '</td></tr>';
             $others = [];
             foreach ($rel as $r) {
-                $others[] = 'type ' . (int)$r['type'] . ' : ' . (int)$r['n'] . ' relation(s)';
+                $others[] = t('diag.rel_item', (int)$r['type'], (int)$r['n']);
             }
-            echo '<tr><td>Contenu de <code>ImageRelations</code></td><td><b class="ok">info</b></td><td>'
-               . h($others ? implode(' · ', $others) : 'vide') . ' <small>(type 1 = « dérivée de », type 2 = groupe)</small></td></tr>';
+            echo '<tr><td>' . t('diag.rel_content_html') . '</td><td><b class="ok">' . h(t('diag.info')) . '</b></td><td>'
+               . h($others ? implode(' · ', $others) : t('diag.empty')) . t('diag.rel_note_html') . '</td></tr>';
             echo '</table>';
         } catch (Throwable $e) {
-            echo '<p>Table <code>ImageRelations</code> illisible : ' . h($e->getMessage()) . '</p>';
+            echo '<p>' . t('diag.unreadable_html', 'ImageRelations', h($e->getMessage())) . '</p>';
         }
     }
 
     // Visages
-    echo '<h2>Visages (reconnaissance faciale digiKam)</h2>';
+    echo '<h2>' . h(t('diag.h_faces')) . '</h2>';
     if (cfg('faces') === false) {
-        echo '<p>Désactivés dans <code>config.php</code> (<code>\'faces\' =&gt; false</code>).</p>';
+        echo '<p>' . t('diag.faces_off_html') . '</p>';
     } else {
         try {
             $props = $pdo->query('SELECT property, COUNT(*) AS n, COUNT(DISTINCT imageid) AS imgs
@@ -520,26 +513,24 @@ JS;
             $byProp = array_column($props, null, 'property');
             $conf = (int)($byProp['tagRegion']['n'] ?? 0);
             $auto = (int)($byProp['autodetectedFace']['n'] ?? 0);
-            echo '<table><tr><th>Type</th><th>État</th><th>Détail</th></tr>';
-            echo '<tr><td>Visages confirmés (<code>tagRegion</code>)</td><td>' . ($conf ? ok(true) : '<b class="warn">aucun</b>') . '</td><td>'
-               . $conf . ' zone(s) sur ' . (int)($byProp['tagRegion']['imgs'] ?? 0) . ' image(s)</td></tr>';
-            echo '<tr><td>Visages détectés (<code>autodetectedFace</code>)</td><td><b class="ok">info</b></td><td>'
-               . $auto . ' zone(s) sur ' . (int)($byProp['autodetectedFace']['imgs'] ?? 0) . ' image(s)</td></tr>';
+            echo '<table><tr><th>' . h(t('diag.th_type')) . '</th><th>' . h(t('diag.th_state')) . '</th><th>' . h(t('diag.th_detail')) . '</th></tr>';
+            echo '<tr><td>' . t('diag.f_conf_html') . '</td><td>' . ($conf ? ok(true) : '<b class="warn">' . h(t('diag.none_m')) . '</b>') . '</td><td>'
+               . h(t('diag.f_detail', $conf, (int)($byProp['tagRegion']['imgs'] ?? 0))) . '</td></tr>';
+            echo '<tr><td>' . t('diag.f_auto_html') . '</td><td><b class="ok">' . h(t('diag.info')) . '</b></td><td>'
+               . h(t('diag.f_detail', $auto, (int)($byProp['autodetectedFace']['imgs'] ?? 0))) . '</td></tr>';
             echo '</table>';
             if (!$conf && !$auto) {
-                echo '<p>Aucun visage trouvé. Il faut avoir lancé la détection / reconnaissance des visages dans digiKam '
-                   . '(et que ces données soient dans <code>digikam4.db</code>). Autres propriétés présentes dans la base : '
-                   . h(implode(', ', array_column($props, 'property')) ?: 'aucune') . '.</p>';
+                echo '<p>' . t('diag.f_none_html', h(implode(', ', array_column($props, 'property')) ?: t('diag.none'))) . '</p>';
             }
         } catch (Throwable $e) {
-            echo '<p>Table <code>ImageTagProperties</code> illisible : ' . h($e->getMessage()) . '</p>';
+            echo '<p>' . t('diag.unreadable_html', 'ImageTagProperties', h($e->getMessage())) . '</p>';
         }
     }
 
     if ($sample && $rootsOk) {
         $first = $sample[0]['id'];
-        echo '<h2>4. Aperçu direct</h2><p>Si l\'image ci-dessous s\'affiche, la galerie fonctionnera :</p>'
-           . '<img src="thumb.php?id=' . (int)$first . '" alt="test miniature" style="max-width:260px;border:1px solid #2c313a">';
+        echo '<h2>' . h(t('diag.h_preview')) . '</h2><p>' . h(t('diag.preview_p')) . '</p>'
+           . '<img src="thumb.php?id=' . (int)$first . '" alt="' . h(t('diag.alt_thumb')) . '" style="max-width:260px;border:1px solid #2c313a">';
     }
 }
-echo '<p><small>⚠ Supprimez <code>diagnostic.php</code> une fois le problème réglé.</small></p>';
+echo '<p><small>' . t('diag.footer_html') . '</small></p>';

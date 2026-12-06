@@ -25,6 +25,10 @@ return [
     'thumb_size' => 320,
     'per_page'   => 60,
 
+    // Langue de l'interface : 'auto' (langue du navigateur, sinon français) ou un code de lang/ : 'fr', 'en'…
+    // Chaque visiteur peut aussi choisir sa langue dans le menu ☰ (mémorisée dans un cookie).
+    'language'   => 'auto',
+
     // Diaporama de la visionneuse : durée d'affichage de chaque photo, en secondes (1 à 60).
     // Modifiable aussi dans le menu ☰ > Réglages.
     'slideshow_seconds' => 5,

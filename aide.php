@@ -7,8 +7,8 @@ $faces = cfg('faces') !== false;
 $groups = cfg('groups') !== false;
 ?>
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aide — <?= h(cfg('title')) ?></title>
+<html lang="<?= h(current_lang()) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><?= h(t('help.title')) ?> — <?= h(cfg('title')) ?></title>
 <style>
 :root{color-scheme:dark}
 body{font:16px/1.65 system-ui,sans-serif;max-width:800px;margin:0 auto;padding:20px 16px 70px;background:#14161a;color:#e8eaed}
@@ -22,64 +22,64 @@ table{border-collapse:collapse;width:100%;margin:.6em 0}th,td{border:1px solid #
 .tip{background:#1d2026;border-left:4px solid #5aa9ff;padding:8px 14px;border-radius:0 8px 8px 0;margin:1em 0}
 li{margin:.25em 0}
 </style></head><body>
-<div class="top"><a href="index.php">← Retour à la galerie</a></div>
-<h1>Aide</h1>
-<p>Mode d'emploi rapide de la galerie. Elle permet de parcourir les photos de la photothèque digiKam ; <strong>rien n'est jamais modifié</strong> : on ne peut que consulter.</p>
-<nav class="toc"><a href="#parcourir">Parcourir</a><a href="#chercher">Chercher</a><a href="#viewer">Visionneuse</a><a href="#clavier">Raccourcis</a><?php if ($faces): ?><a href="#visages">Visages</a><?php endif; ?><?php if ($groups): ?><a href="#groupes">Groupes</a><?php endif; ?><a href="#astuces">Astuces</a></nav>
+<div class="top"><a href="index.php"><?= h(t('help.back')) ?></a></div>
+<h1><?= h(t('help.title')) ?></h1>
+<p><?= t('help.intro_html') ?></p>
+<nav class="toc"><a href="#parcourir"><?= h(t('help.toc_browse')) ?></a><a href="#chercher"><?= h(t('help.toc_search')) ?></a><a href="#viewer"><?= h(t('help.toc_viewer')) ?></a><a href="#clavier"><?= h(t('help.toc_keys')) ?></a><?php if ($faces): ?><a href="#visages"><?= h(t('help.toc_faces')) ?></a><?php endif; ?><?php if ($groups): ?><a href="#groupes"><?= h(t('help.toc_groups')) ?></a><?php endif; ?><a href="#astuces"><?= h(t('help.toc_tips')) ?></a></nav>
 
-<h2 id="parcourir">Parcourir les photos</h2>
+<h2 id="parcourir"><?= h(t('help.browse_h')) ?></h2>
 <ul>
-<li><strong>Toutes les images</strong> (colonne de gauche) affiche l'ensemble de la photothèque.</li>
-<li><strong>Albums</strong> : cliquez sur un album pour n'en voir que les photos. Le titre « ▾ Albums » replie ou déplie la liste.</li>
-<li><strong>Étiquettes</strong> : cliquez sur une étiquette pour filtrer ; un second clic la retire. Les flèches ▸ ouvrent les sous-étiquettes. Le nombre à droite est le nombre de photos.</li>
-<li>Les pages se changent avec la pagination, en bas de la galerie.</li>
+<li><?= t('help.browse1_html') ?></li>
+<li><?= t('help.browse2_html') ?></li>
+<li><?= t('help.browse3_html') ?></li>
+<li><?= h(t('help.browse4')) ?></li>
 </ul>
 
-<h2 id="chercher">Chercher et filtrer</h2>
+<h2 id="chercher"><?= h(t('help.search_h')) ?></h2>
 <ul>
-<li>Le champ de recherche cherche dans le <strong>nom du fichier</strong>, les <strong>étiquettes</strong> et la <strong>description</strong>.</li>
-<li><strong>Toutes notes</strong> : n'affiche que les photos ayant au moins la note choisie (étoiles).</li>
-<li><strong>Tri</strong> : plus récentes, plus anciennes, nom, meilleure note.</li>
-<li>Validez avec le bouton <strong>Filtrer</strong> ou la touche <kbd>Entrée</kbd>.</li>
-<li>Plusieurs étiquettes peuvent être combinées : la photo doit toutes les avoir. Les critères actifs apparaissent en pastilles ; cliquez sur une pastille pour la retirer.</li>
+<li><?= t('help.search1_html') ?></li>
+<li><?= t('help.search2_html') ?></li>
+<li><?= t('help.search3_html') ?></li>
+<li><?= t('help.search4_html') ?></li>
+<li><?= h(t('help.search5')) ?></li>
 </ul>
 
-<h2 id="viewer">La visionneuse</h2>
-<p>Cliquez sur une miniature pour l'agrandir. Les boutons en haut :</p>
+<h2 id="viewer"><?= h(t('help.viewer_h')) ?></h2>
+<p><?= h(t('help.viewer_intro')) ?></p>
 <table>
-<tr><th>▶</th><td>Lancer le diaporama : les photos de la page défilent automatiquement (⏸ pour arrêter). La durée d'affichage se règle dans le menu ☰ &gt; Réglages.</td></tr>
-<tr><th>⛶</th><td>Plein écran (aussi pour le diaporama). Pour en sortir : le même bouton ou <kbd>Échap</kbd>.</td></tr>
-<tr><th>↶ ↷</th><td>Faire pivoter l'image de 90° (temporaire, le fichier n'est pas modifié).</td></tr>
-<tr><th>⤓</th><td>Télécharger la photo d'origine.</td></tr>
-<?php if ($faces): ?><tr><th>☺</th><td>Afficher ou masquer les noms des personnes sur la photo.</td></tr><?php endif; ?>
-<tr><th>ⓘ</th><td>Afficher le panneau d'informations : titre, description, étiquettes, données de prise de vue (appareil, ouverture, ISO…), position GPS avec lien vers la carte.</td></tr>
-<tr><th>✕</th><td>Fermer la visionneuse.</td></tr>
+<tr><th>▶</th><td><?= t('help.btn_play_html') ?></td></tr>
+<tr><th>⛶</th><td><?= t('help.btn_fs_html') ?></td></tr>
+<tr><th>↶ ↷</th><td><?= h(t('help.btn_rot')) ?></td></tr>
+<tr><th>⤓</th><td><?= h(t('help.btn_dl')) ?></td></tr>
+<?php if ($faces): ?><tr><th>☺</th><td><?= h(t('help.btn_faces')) ?></td></tr><?php endif; ?>
+<tr><th>ⓘ</th><td><?= h(t('help.btn_info')) ?></td></tr>
+<tr><th>✕</th><td><?= h(t('help.btn_close')) ?></td></tr>
 </table>
 
-<h2 id="clavier">Raccourcis clavier</h2>
+<h2 id="clavier"><?= h(t('help.keys_h')) ?></h2>
 <table>
-<tr><th><kbd>←</kbd> <kbd>→</kbd></th><td>Photo précédente / suivante</td></tr>
-<tr><th><kbd>Échap</kbd></th><td>Fermer</td></tr>
-<tr><th><kbd>s</kbd> / <kbd>Espace</kbd></th><td>Lancer / arrêter le diaporama</td></tr>
-<tr><th><kbd>p</kbd></th><td>Plein écran</td></tr>
-<tr><th><kbd>i</kbd></th><td>Panneau d'informations</td></tr>
-<?php if ($faces): ?><tr><th><kbd>f</kbd></th><td>Noms des personnes</td></tr><?php endif; ?>
-<tr><th><kbd>r</kbd> / <kbd>Maj</kbd>+<kbd>R</kbd></th><td>Pivoter à droite / à gauche</td></tr>
+<tr><th><kbd>←</kbd> <kbd>→</kbd></th><td><?= h(t('help.key_nav')) ?></td></tr>
+<tr><th><kbd><?= h(t('help.key_esc_name')) ?></kbd></th><td><?= h(t('help.key_close')) ?></td></tr>
+<tr><th><kbd>s</kbd> / <kbd><?= h(t('help.key_space_name')) ?></kbd></th><td><?= h(t('help.key_play')) ?></td></tr>
+<tr><th><kbd>p</kbd></th><td><?= h(t('help.key_fs')) ?></td></tr>
+<tr><th><kbd>i</kbd></th><td><?= h(t('help.key_info')) ?></td></tr>
+<?php if ($faces): ?><tr><th><kbd>f</kbd></th><td><?= h(t('help.key_faces')) ?></td></tr><?php endif; ?>
+<tr><th><kbd>r</kbd> / <kbd><?= h(t('help.key_shift_name')) ?></kbd>+<kbd>R</kbd></th><td><?= h(t('help.key_rot')) ?></td></tr>
 </table>
 
 <?php if ($faces): ?>
-<h2 id="visages">Personnes</h2>
-<p>Les visages reconnus dans digiKam sont encadrés avec le nom de la personne. Dans le panneau ⓘ, cliquez sur un nom pour voir toutes les photos de cette personne.</p>
+<h2 id="visages"><?= h(t('help.faces_h')) ?></h2>
+<p><?= h(t('help.faces_p')) ?></p>
 <?php endif; ?>
 
 <?php if ($groups): ?>
-<h2 id="groupes">Groupes de photos</h2>
-<p>Quand plusieurs photos sont regroupées dans digiKam (série, RAW + JPEG…), seule la photo principale apparaît dans la galerie, avec une pastille <strong>⧉ n</strong> indiquant le nombre de photos du groupe. Cliquez sur la pastille, ou sur « Voir les n images du groupe » dans le panneau ⓘ, pour les afficher toutes.</p>
+<h2 id="groupes"><?= h(t('help.groups_h')) ?></h2>
+<p><?= t('help.groups_p_html') ?></p>
 <?php endif; ?>
 
-<h2 id="astuces">Astuces</h2>
-<div class="tip">Sur téléphone, la colonne de gauche s'affiche au-dessus des photos ; faites défiler la page pour atteindre la galerie.</div>
-<div class="tip">Le menu <strong>☰</strong> (en haut à gauche) donne accès aux réglages, à cette aide et aux informations de version (« À propos »).</div>
-<div class="tip">Les modifications faites dans digiKam n'apparaissent ici qu'après mise à jour de la base de données sur le serveur.</div>
-<p style="color:#8b93a1;font-size:13px;margin-top:30px"><?= h(app_info()['name']) ?> — version <?= h(app_version()) ?></p>
+<h2 id="astuces"><?= h(t('help.tips_h')) ?></h2>
+<div class="tip"><?= h(t('help.tip1')) ?></div>
+<div class="tip"><?= t('help.tip2_html') ?></div>
+<div class="tip"><?= h(t('help.tip3')) ?></div>
+<p style="color:#8b93a1;font-size:13px;margin-top:30px"><?= h(t('help.footer', app_info()['name'], app_version())) ?></p>
 </body></html>

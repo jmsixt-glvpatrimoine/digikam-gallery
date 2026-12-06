@@ -318,6 +318,7 @@ return [
     'help.footer' => '%s — version %s',
 
     // ---- hist ----
+    'hist.2.1.0' => 'Visionneuse : la description de la photo (légende digiKam) s\'affiche en évidence sous l\'image, au-dessus du nom du fichier.',
     'hist.2.0.0' => 'Interface web de gestion des traductions (Réglages › Traductions) : ajout de langue, édition des textes, avancement, import/export CSV, contrôle de cohérence.',
     'hist.1.10.0' => 'Interface et documentation multilingues (français, anglais), sélecteur de langue dans le menu ☰ et dans Réglages, outils de traduction (tools/i18n.php).',
     'hist.1.9.3' => 'Description : réparation des caractères « � » (texte mixte UTF-8/Windows-1252, reprise depuis XMP incorporé ou fichier .xmp associé, EXIF, IPTC).',

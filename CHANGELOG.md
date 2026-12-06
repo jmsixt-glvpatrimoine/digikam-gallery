@@ -2,6 +2,10 @@
 
 🇫🇷 [Version française](CHANGELOG.fr.md). The version number is defined in `version.php` (major.minor.patch); texts live in `lang/*.php` (`hist.<version>` keys).
 
+## 2.1.0 — 2026-12-06
+
+- Viewer: the photo description (digiKam caption) is shown prominently under the image, above the file name.
+
 ## 2.0.0 — 2026-12-06
 
 - Web interface to manage translations (Settings › Translations): add a language, edit the texts, progress, CSV import/export, consistency check.

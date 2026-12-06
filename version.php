@@ -5,9 +5,10 @@
 // Numérotation : majeur.mineur.correctif (nouvelle fonction = mineur, correction = correctif).
 return [
     'name'    => 'Galerie digiKam',
-    'version' => '2.0.0',
+    'version' => '2.1.0',
     'date'    => '2026-12-06',
     'history' => [
+        '2.1.0' => '2026-12-06',
         '2.0.0' => '2026-12-06',
         '1.10.0' => '2026-12-06',
         '1.9.3' => '2026-12-05',

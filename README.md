@@ -4,7 +4,7 @@
 
 A **PHP** web application to browse, from a web browser, the photos managed by [digiKam](https://www.digikam.org/). It reads the digiKam SQLite database (`digikam4.db`) and the image files on the server directly, **read-only**: nothing is ever modified.
 
-Current version: **2.0.0** — see the [changelog](CHANGELOG.md).
+Current version: **2.1.0** — see the [changelog](CHANGELOG.md).
 
 > Independent project, not affiliated with the digiKam project.
 
@@ -15,7 +15,7 @@ Current version: **2.0.0** — see the [changelog](CHANGELOG.md).
 - Thumbnail gallery (cached), paging, sorting, rating filter
 - Albums (with collection name) and collapsible tag tree with counters
 - Search by name, tag and description; combinable tags
-- Viewer: keyboard arrows, EXIF panel, title, description, tags, GPS
+- Viewer: keyboard arrows, EXIF panel, title, tags, GPS; the photo **description is highlighted** under the image
 - Rotation, original download, **slideshow** (adjustable duration) and **full screen**
 - Faces recognised by digiKam (optional) and digiKam **image groups**
 - **TIFF** support (JPEG conversion via Imagick/ImageMagick)

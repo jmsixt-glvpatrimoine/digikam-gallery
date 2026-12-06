@@ -318,6 +318,7 @@ return [
     'help.footer' => '%s — version %s',
 
     // ---- hist ----
+    'hist.2.1.0' => 'Viewer: the photo description (digiKam caption) is shown prominently under the image, above the file name.',
     'hist.2.0.0' => 'Web interface to manage translations (Settings › Translations): add a language, edit the texts, progress, CSV import/export, consistency check.',
     'hist.1.10.0' => 'Multilingual interface and documentation (French, English), language selector in the ☰ menu and in Settings, translation tools (tools/i18n.php).',
     'hist.1.9.3' => 'Description: repair of “�” characters (mixed UTF-8/Windows-1252 text, text recovered from embedded XMP or a sidecar .xmp file, EXIF, IPTC).',

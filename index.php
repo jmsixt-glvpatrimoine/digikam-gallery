@@ -244,6 +244,9 @@ function url(array $override = []): string {
   #lb.open { display:flex; }
   #lb img { max-width:96vw; max-height:88vh; object-fit:contain; }
   #lb .meta { margin-top:10px; color:var(--muted); }
+  #lb .descbar { margin-top:12px; max-width:min(900px, 92vw); max-height:5.6em; overflow:auto; padding:6px 14px; border-left:3px solid var(--accent); background:rgba(90,169,255,.10); color:#fff; font-size:16px; line-height:1.4; white-space:pre-wrap; border-radius:0 6px 6px 0; }
+  #lb.hasdesc img { max-height:76vh; }
+  #lb.info .descbar { max-width:min(900px, calc(96vw - 340px)); }
   #lb button { position:absolute; background:none; border:0; color:#fff; font-size:40px; cursor:pointer; padding:20px; }
   #lb .prev { left:0; top:45%; } #lb .next { right:0; top:45%; } #lb .close { right:0; top:0; }
   #lb img { transform-origin:center center; }
@@ -450,6 +453,7 @@ function url(array $override = []): string {
   <button class="prev" aria-label="<?= h(t('lb.prev')) ?>">‹</button>
   <img alt="">
   <button class="next" aria-label="<?= h(t('lb.next')) ?>">›</button>
+  <div class="descbar" hidden></div>
   <div class="meta"></div>
   <aside class="panel" aria-label="<?= h(t('lb.panel')) ?>"><dl></dl></aside>
 </div>
@@ -462,6 +466,8 @@ const tr = (k, ...a) => { let i = 0; return (I18N[k] !== undefined ? I18N[k] : k
   const lb = document.getElementById('lb');
   const img = lb.querySelector('img');
   const meta = lb.querySelector('.meta');
+  const descBar = lb.querySelector('.descbar');
+  const setDesc = t => { descBar.textContent = t || ''; descBar.hidden = !t; lb.classList.toggle('hasdesc', !!t); };
   const dl = lb.querySelector('.panel dl');
   const cache = new Map();
   let cur = 0;
@@ -667,10 +673,10 @@ const tr = (k, ...a) => { let i = 0; return (I18N[k] !== undefined ? I18N[k] : k
   function loadInfo() {
     const id = cards[cur].dataset.id;
     const panel = lb.classList.contains('info');
-    if (!panel && !(facesEnabled && facesOn)) return;
     if (panel && !cache.has(id)) { dl.replaceChildren(); dl.textContent = tr('loading'); }
     getData(id).then(d => {
       if (cards[cur].dataset.id !== id) return;
+      setDesc(d && d.caption);   // la description est mise en évidence sous la photo
       if (lb.classList.contains('info')) render(d);
       drawFaces();
     }).catch(() => {
@@ -714,6 +720,7 @@ const tr = (k, ...a) => { let i = 0; return (I18N[k] !== undefined ? I18N[k] : k
     img.src = 'image.php?id=' + c.dataset.id;
     dlBtn.href = 'image.php?id=' + c.dataset.id + '&dl=1';
     meta.textContent = c.dataset.title + (c.dataset.meta ? ' — ' + c.dataset.meta : '');
+    setDesc(cache.has(c.dataset.id) ? cache.get(c.dataset.id).caption : '');
     lb.classList.add('open');
     loadInfo();
   }

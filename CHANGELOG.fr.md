@@ -2,6 +2,10 @@
 
 🇬🇧 [English version](CHANGELOG.md). Le numéro de version est défini dans `version.php` (majeur.mineur.correctif) ; les textes sont dans `lang/*.php` (clés `hist.<version>`).
 
+## 2.1.0 — 2026-12-06
+
+- Visionneuse : la description de la photo (légende digiKam) s'affiche en évidence sous l'image, au-dessus du nom du fichier.
+
 ## 2.0.0 — 2026-12-06
 
 - Interface web de gestion des traductions (Réglages › Traductions) : ajout de langue, édition des textes, avancement, import/export CSV, contrôle de cohérence.
